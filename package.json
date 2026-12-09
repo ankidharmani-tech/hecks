@@ -1,0 +1,9 @@
+{
+  "name": "tsec-hacks-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TSEC Hacks 2027 website by TSEC CodeCell",
+  "scripts": {
+    "dev": "npx --yes serve . -l 8000"
+  }
+}
