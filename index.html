@@ -19,6 +19,7 @@
 <script src="js/intro.js"></script>
 
 <div class="torch" id="torch" aria-hidden="true"></div>
+<span hidden data-walker-model="models/xbot.glb"></span>
 
 <header class="nav" id="nav">
   <div class="wrap">
@@ -34,10 +35,12 @@
 </header>
 
 <main>
-<!-- HERO: the intro's last shot, still watching -->
+<!-- HERO: the intro's last shot. It stays pinned while you scroll and the man gets up and walks out. -->
+<div class="hero-pin" id="heropin">
 <section class="hero" id="top">
   <div class="scene" aria-hidden="true">
     <img src="media/scene.jpg" alt="" decoding="async">
+    <canvas class="scrub" id="scrub" width="1280" height="720"></canvas>
     <div class="fog"></div>
     <svg viewBox="0 0 1280 720" preserveAspectRatio="none">
       <defs>
@@ -74,11 +77,12 @@
     </div>
   </div></div>
 </section>
+</div>
 
-<!-- THE CASE: three files under the lamp -->
+<!-- THE CASE: three files, he walks the lane between them and the brief -->
 <section class="band case" id="case">
-  <div class="wrap case__grid">
-    <div class="case__copy reveal">
+  <div class="wrap lg">
+    <div class="l case__copy reveal">
       <p class="eyebrow">Case Nº 2027/02 · Under review</p>
       <h2 class="h-sec">Three files on <em>the table</em></h2>
       <p class="lede">Pick one lead. You have <b>twenty-four hours</b> under the lamp to answer it.</p>
@@ -91,8 +95,121 @@
         <li><span>Verdict</span><b>Winner + runner-up per lead</b></li>
       </ul>
     </div>
-    <div class="table" id="table">
-      <div class="rig" aria-hidden="true">
+    <div class="r table" id="table">
+      <div class="files">
+        <article class="file" tabindex="0"><h3>File 01</h3><b>Web &amp; App</b>Websites, web apps and mobile apps that real users can open by sunrise.<br><span class="stamp">Live by sunrise</span></article>
+        <article class="file" tabindex="0"><h3>File 02</h3><b>AI &amp; ML</b>Every problem statement comes with a dataset recovered at the scene.<br><span class="stamp">Datasets provided</span></article>
+        <article class="file" tabindex="0"><h3>File 03</h3><b>Product</b>Open innovation. The idea that keeps you up at night, built for real.<br><span class="stamp">Any stack</span></article>
+      </div>
+      <p class="rule"><span>Rule 01 · Deploy or die. Every lead.</span><b data-cd-short>34d 00h</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROOMS: a corridor, doors on both walls -->
+<section class="band rooms" id="rooms">
+  <div class="wrap lg">
+    <div class="l">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Scenes of the night</p>
+        <h2 class="h-sec">Five <em>locked</em> rooms</h2>
+      </div>
+      <div class="doors wall-l" id="doorsL"></div>
+    </div>
+    <div class="r">
+      <p class="body reveal rooms__intro">Every team is assigned a room. Each one has its own story, its own house rules, and something on the other side of the door. Open one to read the file.</p>
+      <div class="doors wall-r" id="doorsR"></div>
+      <span class="peek rooms__peek" data-peek></span>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE: the log runs down the lane he walks -->
+<section class="band case" id="timeline">
+  <div class="wrap lg">
+    <div class="l sec-head reveal">
+      <p class="eyebrow">Interrogation log</p>
+      <h2 class="h-sec">How the <em>night</em> unfolds</h2>
+      <p class="body">Register in January, survive the interviews, then spend 3 and 4 February under the lamps. Each entry lights up as he passes it.</p>
+    </div>
+  </div>
+  <ol class="wrap lg tline" id="tl"></ol>
+</section>
+
+<!-- QUESTIONS -->
+<section class="band rooms" id="questions">
+  <div class="wrap lg">
+    <div class="l sec-head reveal">
+      <p class="eyebrow">Interrogation room</p>
+      <h2 class="h-sec">Your <em>questions</em></h2>
+      <p class="body">Everything we have been asked so far, on the record. If yours is missing, leave it on the tape and someone will answer. Probably someone alive.</p>
+    </div>
+    <div class="r tape reveal" id="tape">
+      <div class="tape__h"><span class="rec">Recording</span><span>Tape 03 · Side A</span></div>
+      <div id="qa"></div>
+      <form class="ask" id="ask">
+        <label for="askq" hidden>Your question</label>
+        <input id="askq" type="text" placeholder="Ask your own question…" autocomplete="off">
+        <button class="btn btn--glass btn--sm" type="submit">Leave it on tape</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- SPONSOR TEASER -->
+<section class="band case watchers">
+  <div class="wrap lg">
+    <div class="l reveal"><p class="eyebrow">For companies and partners</p><h2 class="h-sec">Become a <em>watcher</em></h2><p class="body" style="margin-top:16px">Watch the night from the best seat in the house. A room, a stage, a challenge, or the whole event.</p></div>
+    <div class="r watchers__cta reveal"><span class="peek" data-peek></span><a class="btn btn--light" href="#sponsor">See sponsorship</a></div>
+  </div>
+</section>
+
+<!-- REGISTER -->
+<section class="band claim" id="register">
+  <div class="claim__bg" aria-hidden="true"><video id="handsvid" muted loop playsinline preload="none" poster="media/hands.jpg" data-src="media/hands.mp4"></video></div>
+  <div class="wrap lg">
+    <div class="l reveal" style="display:grid;gap:20px">
+      <p class="eyebrow">Admission</p>
+      <h2 class="h-sec">Step into <em>the light</em></h2>
+      <p class="lede">Registrations open on 1 January and close on 20 January. Teams are shortlisted through interviews by 26 January.</p>
+      <p class="body">Register on Unstop or right here. One pass per team. They want out. You want in.</p>
+      <div class="ctas" style="margin-top:12px">
+        <a class="btn btn--light" id="regbtn" href="#register" aria-disabled="true">Opens 1 January</a>
+        <a class="btn btn--glass" href="#questions">Read the rules</a>
+      </div>
+      <p class="cd-big"><span data-cd-label>Registrations open in</span><b data-cd>00:00:00:00</b></p>
+    </div>
+    <div class="r passbox reveal" aria-label="Your visitor pass">
+      <div class="pass">
+        <div class="pass__h"><span>Visitor pass</span><span>Nº 027</span></div>
+        <h3>TSEC Hacks</h3>
+        <dl>
+          <div class="r"><dt>Subject</dt><dd>Your team</dd></div>
+          <div class="r"><dt>Opens</dt><dd>1 Jan 2027</dd></div>
+          <div class="r"><dt>Closes</dt><dd>20 Jan 2027</dd></div>
+          <div class="r"><dt>Interviews</dt><dd>By 26 Jan</dd></div>
+          <div class="r"><dt>The night</dt><dd>3 &amp; 4 Feb 2027</dd></div>
+          <div class="r"><dt>Location</dt><dd>TSEC, Bandra</dd></div>
+        </dl>
+        <span class="stamp">Admit one team</span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap lg foot">
+    <div class="l"><p class="foot__name chrome">TSEC Hacks</p><small>By TSEC CodeCell · Thadomal Shahani Engineering College, Bandra</small></div>
+    <div class="r mail"><code id="mailaddr">tseccodecell26.27@gmail.com</code><button class="btn btn--glass btn--sm" type="button" id="copymail">Copy email</button></div>
+  </div>
+</footer>
+
+
+<!-- HIS LAMP: hangs above the walker, follows him on a pendulum, lights a pool at his feet -->
+<div class="stage" id="stage" aria-hidden="true">
+  <span class="pool"></span>
+  <div class="rig" aria-hidden="true">
         <span class="cord"></span>
         <div class="beam"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span><canvas class="dust" id="dust"></canvas></div>
         <svg class="shade" viewBox="0 0 150 96">
@@ -115,117 +232,7 @@
         </svg>
         <span class="glare"></span><span class="streak"></span>
       </div>
-      <span class="pool" aria-hidden="true"></span>
-      <div class="files">
-        <article class="file" tabindex="0"><h3>File 01</h3><b>Web &amp; App</b>Websites, web apps and mobile apps that real users can open by sunrise.<br><span class="stamp">Live by sunrise</span></article>
-        <article class="file" tabindex="0"><h3>File 02</h3><b>AI &amp; ML</b>Every problem statement comes with a dataset recovered at the scene.<br><span class="stamp">Datasets provided</span></article>
-        <article class="file" tabindex="0"><h3>File 03</h3><b>Product</b>Open innovation. The idea that keeps you up at night, built for real.<br><span class="stamp">Any stack</span></article>
-      </div>
-      <p class="rule"><span>Rule 01 · Deploy or die. Every lead.</span><b data-cd-short>34d 00h</b></p>
-      <span class="peek" data-peek></span>
-    </div>
-  </div>
-</section>
-
-<!-- ROOMS -->
-<section class="band rooms" id="rooms">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <p class="eyebrow">Scenes of the night</p>
-      <h2 class="h-sec">Five <em>locked</em> rooms</h2>
-      <p class="body">Every team is assigned a room. Each one has its own story, its own house rules, and something on the other side of the door. Open one to read the file.</p>
-    </div>
-    <div class="doors" id="doors"></div>
-  </div>
-</section>
-
-<!-- TIMELINE -->
-<section class="band case" id="timeline">
-  <div class="wrap tl-wrap">
-    <div class="sec-head reveal" style="margin:0">
-      <p class="eyebrow">Interrogation log</p>
-      <h2 class="h-sec">How the <em>night</em> unfolds</h2>
-      <p class="body">Register in January, survive the interviews, then spend 3 and 4 February under the lamps. The log updates itself as each date passes.</p>
-    </div>
-    <div class="log reveal">
-      <div class="log__h"><span>FILE 027 · CODECELL</span><span>TSEC, BANDRA</span></div>
-      <h3>Interrogation log</h3>
-      <ol id="tl"></ol>
-    </div>
-  </div>
-</section>
-
-<!-- QUESTIONS -->
-<section class="band rooms" id="questions">
-  <div class="wrap qa-wrap">
-    <div class="sec-head reveal" style="margin:0">
-      <p class="eyebrow">Interrogation room</p>
-      <h2 class="h-sec">Your <em>questions</em></h2>
-      <p class="body">Everything we have been asked so far, on the record. If yours is missing, leave it on the tape and someone will answer. Probably someone alive.</p>
-    </div>
-    <div class="tape reveal" id="tape">
-      <div class="tape__h"><span class="rec">Recording</span><span>Tape 03 · Side A</span></div>
-      <div id="qa"></div>
-      <form class="ask" id="ask">
-        <label for="askq" hidden>Your question</label>
-        <input id="askq" type="text" placeholder="Ask your own question…" autocomplete="off">
-        <button class="btn btn--glass btn--sm" type="submit">Leave it on tape</button>
-      </form>
-    </div>
-  </div>
-</section>
-
-<!-- SPONSOR TEASER -->
-<section class="band case" style="padding-block: var(--s9)">
-  <div class="wrap">
-    <div class="fund reveal">
-      <div><p class="eyebrow">For companies and partners</p><h2>Become a <em>watcher</em></h2><p class="body">Watch the night from the best seat in the house. A room, a stage, a challenge, or the whole event.</p></div>
-      <span class="peek" data-peek></span>
-      <a class="btn btn--light" href="#sponsor">See sponsorship</a>
-    </div>
-  </div>
-</section>
-
-<!-- REGISTER -->
-<section class="band claim" id="register">
-  <div class="claim__bg" aria-hidden="true"><video id="handsvid" muted loop playsinline preload="none" poster="media/hands.jpg" data-src="media/hands.mp4"></video></div>
-  <div class="wrap claim__grid">
-    <div class="reveal" style="display:grid;gap:20px">
-      <p class="eyebrow">Admission</p>
-      <h2 class="h-sec">Step into <em>the light</em></h2>
-      <p class="lede">Registrations open on 1 January and close on 20 January. Teams are shortlisted through interviews by 26 January.</p>
-      <p class="body">Register on Unstop or right here. One pass per team. They want out. You want in.</p>
-      <div class="ctas" style="margin-top:12px">
-        <a class="btn btn--light" id="regbtn" href="#register" aria-disabled="true">Opens 1 January</a>
-        <a class="btn btn--glass" href="#questions">Read the rules</a>
-      </div>
-      <p class="cd-big"><span data-cd-label>Registrations open in</span><b data-cd>00:00:00:00</b></p>
-    </div>
-    <div class="stage reveal" aria-label="Your visitor pass">
-      <div class="pass">
-        <div class="pass__h"><span>Visitor pass</span><span>Nº 027</span></div>
-        <h3>TSEC Hacks</h3>
-        <dl>
-          <div class="r"><dt>Subject</dt><dd>Your team</dd></div>
-          <div class="r"><dt>Opens</dt><dd>1 Jan 2027</dd></div>
-          <div class="r"><dt>Closes</dt><dd>20 Jan 2027</dd></div>
-          <div class="r"><dt>Interviews</dt><dd>By 26 Jan</dd></div>
-          <div class="r"><dt>The night</dt><dd>3 &amp; 4 Feb 2027</dd></div>
-          <div class="r"><dt>Location</dt><dd>TSEC, Bandra</dd></div>
-        </dl>
-        <span class="stamp">Admit one team</span>
-      </div>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap foot">
-    <div><p class="foot__name chrome">TSEC Hacks</p><small>By TSEC CodeCell · Thadomal Shahani Engineering College, Bandra</small></div>
-    <div class="mail"><code id="mailaddr">tseccodecell26.27@gmail.com</code><button class="btn btn--glass btn--sm" type="button" id="copymail">Copy email</button></div>
-  </div>
-</footer>
+</div>
 
 <div class="mbar" id="mbar"><a class="btn btn--light" href="#register">Step into the light</a><a class="btn btn--glass" href="#sponsor">Sponsor</a></div>
 <div class="jump" id="jump" hidden aria-hidden="true"><span class="peek" data-peek></span></div>
@@ -294,5 +301,8 @@
 </div>
 
 <script src="js/site.js"></script>
+<script src="js/scroll-scene.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/walker.js"></script>
 </body>
 </html>

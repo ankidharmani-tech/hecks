@@ -93,71 +93,46 @@
     } else document.querySelectorAll(sel).forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  /* ================= ROOMS ================= */
-  var doors = document.getElementById('doors');
+  /* ================= ROOMS: doors on both walls of the corridor ================= */
+  var wallL = document.getElementById('doorsL'), wallR = document.getElementById('doorsR');
   ROOMS.forEach(function (rm, i) {
     var a = document.createElement('a'); a.className = 'door reveal'; a.href = '#room-' + rm.id; a.style.transitionDelay = (i * 80) + 'ms';
     a.innerHTML = '<span class="door__no">Room ' + rm.no + '</span><span class="peek">' + PEEK + '</span><span class="door__name"><b>' + rm.name + '</b><span>' + rm.place.split(' · ')[1] + '</span><i>' + rm.line + '</i></span><span class="slit" aria-hidden="true"></span><span class="gap" aria-hidden="true"></span>';
-    doors.appendChild(a);
+    (i % 2 ? wallR : wallL).appendChild(a);
   });
-  doors.addEventListener('transitionend', function (e) { if (e.target.classList.contains('door')) e.target.style.transitionDelay = '0ms'; });
-  revealAll('.reveal');
+  [wallL, wallR].forEach(function (w) { w.addEventListener('transitionend', function (e) { if (e.target.classList.contains('door')) e.target.style.transitionDelay = '0ms'; }); });
 
-  /* ================= THE CASE: a hanging lamp on a real pendulum =================
-     The top of the cord follows the pointer across the table; the lamp swings behind it and settles.
-     Whatever file the beam lands on is the one in the light. */
+  /* ================= THE CASE: hovering a file turns it to crystal ================= */
   var table = document.getElementById('table'), files = [].slice.call(table.querySelectorAll('.file')), litFile = null;
-  var rig = table.querySelector('.rig'), pool = table.querySelector('.pool');
   function light(f) { if (f === litFile) return; litFile = f; files.forEach(function (x) { x.classList.toggle('is-lit', x === f); }); }
-  function centerOf(f) { var tr = table.getBoundingClientRect(), r = f.getBoundingClientRect(); return r.left + r.width / 2 - tr.left; }
-  function fileAt(x) { var tr = table.getBoundingClientRect(), best = null, bd = 1e9; files.forEach(function (f) { var r = f.getBoundingClientRect(), c = r.left + r.width / 2 - tr.left, d = Math.abs(c - x); if (x >= r.left - tr.left - 10 && x <= r.right - tr.left + 10 && d < bd) { bd = d; best = f; } }); return best; }
-  var swingOn = !!rig && getComputedStyle(rig).display !== 'none' && !REDUCE;
-  // state: pivot x (px), its velocity; angle phi (rad, bob to the right is +), angular velocity
-  var P = 0, Pv = 0, T = 0, phi = 0, w = 0, Lpx = 310, G = 15, DAMP = .55, KP = 24, CP = 2 * Math.sqrt(24), lastT = 0, running = false, visible = true, hovering = false;
-  function place() {
-    var s = Math.sin(phi);
-    rig.style.left = P.toFixed(1) + 'px'; rig.style.transform = 'rotate(' + (-phi).toFixed(4) + 'rad)';
-    pool.style.left = (P + 640 * s).toFixed(1) + 'px';
-  }
-  function swingStep(now) {
-    if (!visible) { running = false; return; }
-    var dt = Math.min(.033, (now - (lastT || now)) / 1000); lastT = now;
-    // the pivot is dragged toward the target like a hand moving the top of the cord
-    var acc = KP * (T - P) - CP * Pv; Pv += acc * dt; P += Pv * dt;
-    // pendulum with a moving pivot: phi'' = -(g/L) sin(phi) - (a/L) cos(phi) - c phi'
-    var alpha = -G * Math.sin(phi) - (acc / Lpx) * Math.cos(phi) - DAMP * w;
-    w += alpha * dt; phi += w * dt; phi = Math.max(-.75, Math.min(.75, phi));
-    // a little air in the room so it never goes perfectly still
-    if (!hovering && Math.abs(w) < .02 && Math.random() < .004) w += (Math.random() - .5) * .06;
-    place(); requestAnimationFrame(swingStep);
-  }
-  function swingStart() { if (!running && swingOn) { running = true; lastT = 0; requestAnimationFrame(swingStep); } }
-  function init() {
-    if (!swingOn) { if (!litFile) light(files[1]); table.style.setProperty('--lx', centerOf(litFile) + 'px'); return; }
-    rig.style.animation = 'none'; rig.style.transition = 'none'; pool.style.transition = 'none';
-    T = P = centerOf(files[1]); place(); light(files[1]); swingStart();
-  }
-  init(); window.addEventListener('resize', function () { swingOn = !!rig && getComputedStyle(rig).display !== 'none' && !REDUCE; if (swingOn && litFile) { T = centerOf(litFile); swingStart(); } else init(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (swingOn) { T = centerOf(litFile || files[1]); } });
-  table.addEventListener('pointermove', function (e) {
-    if (!swingOn || e.pointerType === 'touch') return;
-    hovering = true; var tr = table.getBoundingClientRect(), f0 = centerOf(files[0]), f2 = centerOf(files[2]);
-    T = Math.max(f0 - 60, Math.min(f2 + 60, e.clientX - tr.left)); swingStart();
-  });
-  table.addEventListener('pointerleave', function () { if (!swingOn) return; hovering = false; if (litFile) T = centerOf(litFile); });
-  files.forEach(function (f) { f.addEventListener('pointerenter', function () { light(f); }); });
-  files.forEach(function (f) { f.addEventListener('focus', function () { light(f); if (swingOn) { T = centerOf(f); swingStart(); } else { light(f); table.style.setProperty('--lx', centerOf(f) + 'px'); } }); });
-  if (IO) {
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) swingStart(); }).observe(table);
-    var fio = new IntersectionObserver(function (es) { if (swingOn) return; es.forEach(function (e) { if (e.isIntersecting) light(e.target); }); }, { rootMargin: '-45% 0px -45% 0px' });
+  light(files[1]);
+  files.forEach(function (f) { f.addEventListener('pointerenter', function () { light(f); }); f.addEventListener('focus', function () { light(f); }); });
+  if (IO) { // touch screens: the file in the middle of the screen turns to crystal
+    var fio = new IntersectionObserver(function (es) { if (FINE) return; es.forEach(function (e) { if (e.isIntersecting) light(e.target); }); }, { rootMargin: '-40% 0px -50% 0px' });
     files.forEach(function (f) { fio.observe(f); });
   }
 
+  /* ================= TIMELINE: one entry per side of the lane; each lights up as he walks past ================= */
+  var tl = document.getElementById('tl'), nowT = new Date(), nextSet = false;
+  TL.forEach(function (e, i) {
+    var st, cls; if (nowT > e.at) { st = 'Logged'; cls = 'st--done'; } else if (!nextSet) { st = 'Next'; cls = 'st--next'; nextSet = true; } else { st = 'Pending'; cls = 'st--wait'; }
+    var li = document.createElement('li'); li.className = 'tl-row ' + (i % 2 ? 'at-r' : 'at-l');
+    li.innerHTML = '<div class="tcard"><span class="d">' + e.t + '</span><b>' + e.h + '</b><span class="x">' + e.d + '</span><span class="st ' + cls + '">' + st + '</span></div><span class="tdot" aria-hidden="true"></span>';
+    tl.appendChild(li);
+  });
+  var lis = [].slice.call(tl.children);
+  if (IO && !REDUCE) {
+    var lio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-lit'); lio.unobserve(e.target); } }); }, { rootMargin: '-62% 0px -26% 0px' });
+    lis.forEach(function (li) { lio.observe(li); });
+  } else lis.forEach(function (li) { li.classList.add('is-lit'); });
+  revealAll('.reveal');
+
   /* the lamp flickers: random bursts every few seconds, sometimes a longer stutter */
   (function () {
+    var stage = document.getElementById('stage'), rig = stage && stage.querySelector('.rig'), pool = stage && stage.querySelector('.pool');
     if (!rig || REDUCE) return;
     var parts = [rig.querySelector('.glare'), rig.querySelector('.streak'), rig.querySelector('.beam'), pool], shade = rig.querySelector('.shade'), seen = true;
-    if (IO) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(table);
+    var mo = new MutationObserver(function () { seen = stage.classList.contains('is-on'); }); mo.observe(stage, { attributes: true, attributeFilter: ['class'] }); seen = false;
     function set(v) { parts.forEach(function (el) { if (el) el.style.opacity = v; }); shade.style.filter = 'drop-shadow(0 6px 10px rgba(0,0,0,.6)) brightness(' + (.55 + .45 * v).toFixed(2) + ')'; }
     function burst() {
       var seq = [], t = 0;
@@ -193,21 +168,9 @@
         ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#e8fdff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
       });
     }
-    if (IO) new IntersectionObserver(function (es) { on = es[0].isIntersecting; if (on) requestAnimationFrame(draw); }).observe(cv);
-    else { on = true; requestAnimationFrame(draw); }
+    var st = document.getElementById('stage');
+    new MutationObserver(function () { var was = on; on = st.classList.contains('is-on'); if (on && !was) { size(); requestAnimationFrame(draw); } }).observe(st, { attributes: true, attributeFilter: ['class'] });
   })();
-
-  /* ================= TIMELINE: entries light up as you reach them ================= */
-  var tl = document.getElementById('tl'), nowT = new Date(), nextSet = false;
-  TL.forEach(function (e) {
-    var st, cls; if (nowT > e.at) { st = 'Logged'; cls = 'st--done'; } else if (!nextSet) { st = 'Next'; cls = 'st--next'; nextSet = true; } else { st = 'Pending'; cls = 'st--wait'; }
-    var li = document.createElement('li'); li.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="d">' + e.t + '</span><span class="w"><b>' + e.h + '</b><span>' + e.d + '</span></span><span class="st ' + cls + '">' + st + '</span>'; tl.appendChild(li);
-  });
-  var lis = [].slice.call(tl.children);
-  if (IO && !REDUCE) {
-    var lio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var i = lis.indexOf(e.target); setTimeout(function () { e.target.classList.add('is-lit'); }, 120 * (i % 3)); lio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
-    lis.forEach(function (li) { lio.observe(li); });
-  } else lis.forEach(function (li) { li.classList.add('is-lit'); });
 
   /* ================= QUESTIONS ================= */
   var qaBox = document.getElementById('qa'), jump = document.getElementById('jump');
