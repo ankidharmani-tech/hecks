@@ -13,13 +13,20 @@ Theme: *Under watch.* An interrogation room in deep navy and cold cyan light, gl
 
 ## Stack
 
-Plain HTML, CSS and JavaScript. No build step and no framework, so it can be hosted anywhere static files are served (GitHub Pages, Vercel, Netlify, any web server).
+React (JSX) with Vite.
 
-- `index.html`: page structure and content
-- `css/site.css`: all styles
-- `js/intro.js`: the intro video (plays once per browser session; add `?intro` to the URL to replay it)
-- `js/site.js`: countdown, rooms, timeline, questions, sound, eyes, routing
-- `media/`: intro video, opening scene, hands-on-glass loop
+```powershell
+npm install
+npm run dev      # http://localhost:8000, also reachable from a phone on the same Wi-Fi
+npm run build    # static site in dist/, host it anywhere
+```
+
+- `index.html`: Vite entry (fonts, stylesheet, root)
+- `src/App.jsx` and `src/components/`: page structure in JSX
+- `src/data.js`: event dates, rooms, timeline, questions, terminal notes (edit content here)
+- `src/site.js`: countdown, lamp, scares, sound, terminal, routing
+- `public/css/site.css`: all styles
+- `public/media/`: videos and images
 
 The `walking-character` branch also has:
 

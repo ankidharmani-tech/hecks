@@ -1,63 +1,17 @@
-(function () {
-  'use strict';
+/* Everything that moves, sounds or scares. The markup comes from the React components;
+   this runs once after it is on the page (see App.jsx) and only touches the DOM it finds. */
+import { EVENT, ROOMS, QA, ITEMS, EMAIL, pad } from './data.js';
+
+let started = false;
+
+export function initSite() {
+  if (started) return;
+  started = true;
+
   var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FINE = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  /* ================= EVENT DATA (edit here) ================= */
-  var EVENT = {
-    regOpen:  new Date('2027-01-01T00:00:00+05:30'),
-    regClose: new Date('2027-01-20T23:59:59+05:30'),
-    interviewsBy: new Date('2027-01-26T23:59:59+05:30'),
-    day1: new Date('2027-02-03T09:00:00+05:30'),
-    day2End: new Date('2027-02-04T23:59:59+05:30'),
-    unstopUrl: '' /* paste the Unstop link here when it is live */
-  };
-  var ROOMS = [
-    { id: 'annabelle', no: '01', name: 'Annabelle', place: 'Room 01 · The Doll Room', line: 'She was facing the wall when we locked up.',
-      desc: 'A glass case in the corner. A rocking chair that keeps rocking after you look away. By morning, she was facing your screen.',
-      rules: ['Never open the glass case, however good the WiFi is next to it.', 'If the doll is on your desk, it is your turn to present.', 'The lights stay on. Always.'] },
-    { id: 'nun', no: '02', name: 'The Nun', place: 'Room 02 · The Chapel', line: 'Count the figures in the corridor. Then count again.',
-      desc: 'Long benches, tall windows and a corridor that is a little longer than it should be. Someone at the far end is always watching the door.',
-      rules: ['Silence after midnight. Type softly.', 'Do not stare down the corridor for too long.', 'If the count changes, tell a mentor. Do not tell the figures.'] },
-    { id: 'tumbbad', no: '03', name: 'Tumbbad', place: 'Room 03 · The Hoard', line: 'It never stops raining here.',
-      desc: 'The rain on the windows does not stop, and something below the floor is very hungry. There is gold in this room, if you know where to dig.',
-      rules: ['Take only what you need from the snack table. Greed is how he finds you.', 'Always carry a little food. Trust us.', 'Never go down to the basement alone.'] },
-    { id: 'hades', no: '04', name: 'Hades', place: 'Room 04 · The Underworld', line: 'Every soul pays the ferryman.',
-      desc: 'A river runs through the middle of this room and the ferryman only takes one kind of coin: a working deployment.',
-      rules: ['Cross the river only with a live link.', 'Do not look back at your old commits.', 'The three-headed dog guards the charging points. Be polite.'] },
-    { id: 'it', no: '05', name: 'IT', place: 'Room 05 · The Sewer', line: 'Everyone floats down here. Especially the bugs.',
-      desc: 'Red balloons drift above every desk and the drains gurgle when the build fails. Somewhere below, something knows your name.',
-      rules: ['A red balloon at your desk means you asked for a mentor.', 'Do not follow anything into the drain.', 'If a voice from the drain offers you a fix, keep coding.'] }
-  ];
-  var TL = [
-    { t: '1 Jan 2027', at: EVENT.regOpen, h: 'Registrations open', d: 'Sign up on Unstop or on this website.' },
-    { t: '20 Jan 2027', at: EVENT.regClose, h: 'Registrations close', d: 'The visitor book is sealed at midnight.' },
-    { t: 'By 26 Jan', at: EVENT.interviewsBy, h: 'Interviews', d: 'Every registered team gets questioned. Shortlisting wraps up.' },
-    { t: '3 Feb 2027', at: EVENT.day1, h: 'The lamps come on', d: 'Teams enter their rooms. Twenty-four hours on the clock.' },
-    { t: '4 Feb 2027', at: EVENT.day2End, h: 'Final round & verdict', d: 'Top five teams per lead face the final round. One winner and one runner-up per lead.' }
-  ];
-  var QA = [
-    { q: 'When and where is it?', a: '3 and 4 February 2027. Twenty-four hours straight at TSEC, Bandra.' },
-    { q: 'When do registrations open?', a: 'On 1 January 2027, on Unstop and on this website. They close on 20 January.' },
-    { q: 'Is deployment mandatory?', a: 'Yes. Every project in every lead must be deployed. If it is not live, it did not happen.' },
-    { q: 'What can we build?', a: 'Three leads: Web & App, AI & ML (datasets provided for every problem statement) and Product (open innovation).' },
-    { q: 'How are teams selected?', a: 'Registered teams are shortlisted through interviews, completed by 26 January.' },
-    { q: 'Will there be mentors?', a: 'Yes. Ten mentors walk the corridors through the night.' },
-    { q: 'How many teams win?', a: 'One winner and one runner-up in each of the three leads. The top five teams per lead reach the final round.' },
-    { q: 'Is anyone else in the room with us?', a: 'They have been watching since you opened this page.', scare: true }
-  ];
-
-  /* ================= THE EYES ================= */
-  var EYE_L = 'M5 34 L7 38 L16 48 L35 63 L44 67 L65 72 L80 73 L89 75 L135 76 L125 65 L99 46 L82 38 L65 34 L45 33 L44 32Z';
-  var EYE_R = 'M308 5 L297 6 L274 11 L252 18 L236 25 L220 36 L208 48 L191 70 L191 72 L192 71 L198 71 L204 69 L219 67 L238 62 L265 52 L279 45 L288 37 L295 28Z';
-  var PEEK = '<svg viewBox="-6 -6 326 94" aria-hidden="true"><g class="trk" data-m="16"><g class="pair"><path d="' + EYE_L + '"/><path d="' + EYE_R + '"/></g></g></svg>';
-  document.querySelectorAll('[data-peek]').forEach(function (el) { el.innerHTML = PEEK; });
-  /* the figure at the edge of the screen: a head and shoulders leaning in, with the same eyes */
-  var lurk = document.getElementById('lurk');
-  lurk.innerHTML = '<svg viewBox="0 0 240 420" aria-hidden="true">' +
-    '<path class="sil" d="M60 172 Q70 200 64 222 Q18 244 0 300 L0 420 L240 420 L240 262 Q200 226 152 216 Q138 196 142 172 Z"/>' +
-    '<ellipse class="sil" cx="98" cy="108" rx="62" ry="78" transform="rotate(-12 98 108)"/>' +
-    '<g transform="translate(54 94) scale(.27)"><g class="pair" filter="url(#eglow)"><path d="' + EYE_L + '"/><path d="' + EYE_R + '"/></g></g></svg>';
+  var IO = 'IntersectionObserver' in window;
+  var root = document.documentElement;
 
   /* ================= SCARES: one switch, each scare at most once per visit ================= */
   var mem = {};
@@ -67,9 +21,9 @@
   // true (and marks it spent) only if scares are on and this scare has not fired yet this visit
   function once(k) { if (!scaresOn || sget(k)) return false; sset(k, '1'); return true; }
   var scaresBtn = document.getElementById('scares');
-  function paintScares() { scaresBtn.setAttribute('aria-pressed', String(scaresOn)); scaresBtn.querySelector('.lbl').textContent = scaresOn ? 'Scares on' : 'Scares off'; }
+  function paintScares() { root.classList.toggle('scares-off', !scaresOn); scaresBtn.setAttribute('aria-pressed', String(scaresOn)); scaresBtn.querySelector('.lbl').textContent = scaresOn ? 'Scares on' : 'Scares off'; }
   paintScares();
-  scaresBtn.addEventListener('click', function () { scaresOn = !scaresOn; sset('tsec-scares', scaresOn ? 'on' : 'off'); paintScares(); if (!scaresOn) hideLurk(); });
+  scaresBtn.addEventListener('click', function () { scaresOn = !scaresOn; sset('tsec-scares', scaresOn ? 'on' : 'off'); paintScares(); });
 
   /* ================= COUNTDOWN ================= */
   function phase(now) {
@@ -79,7 +33,6 @@
     if (now <= EVENT.day2End) return { to: EVENT.day2End, label: 'The night ends in', short: 'Ends in' };
     return { to: null, label: 'Case closed', short: 'Case closed' };
   }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
   var cdEls = document.querySelectorAll('[data-cd]'), cdLabels = document.querySelectorAll('[data-cd-label]'), cdShort = document.querySelectorAll('[data-cd-short]');
   function tickCd() {
     var now = new Date(), p = phase(now), txt = 'See you next year', sh = 'Closed';
@@ -103,7 +56,6 @@
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* reveal on scroll */
-  var IO = 'IntersectionObserver' in window;
   function revealAll(sel) {
     if (IO && !REDUCE) {
       var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); ro.unobserve(e.target); } }); }, { rootMargin: '0px 0px -10% 0px' });
@@ -111,21 +63,10 @@
     } else document.querySelectorAll(sel).forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  /* ================= ROOMS ================= */
+  /* ================= ROOMS: the stagger only applies to the first reveal ================= */
   var doors = document.getElementById('doors');
-  ROOMS.forEach(function (rm, i) {
-    var a = document.createElement('a'); a.className = 'door reveal'; a.href = '#room-' + rm.id; a.style.transitionDelay = (i * 80) + 'ms';
-    a.innerHTML = '<span class="door__no">Room ' + rm.no + '</span><span class="peek">' + PEEK + '</span><span class="door__name"><b>' + rm.name + '</b><span>' + rm.place.split(' · ')[1] + '</span><i>' + rm.line + '</i></span><span class="shade" aria-hidden="true"></span><span class="slit" aria-hidden="true"></span><span class="gap" aria-hidden="true"></span>';
-    doors.appendChild(a);
-  });
-  doors.addEventListener('transitionend', function (e) { if (e.target.classList.contains('door')) e.target.style.transitionDelay = '0ms'; });
+  doors.addEventListener('transitionend', function (e) { if (e.target.classList.contains('cam')) e.target.style.transitionDelay = '0ms'; });
   revealAll('.reveal');
-
-  /* headings glitch once as they arrive */
-  if (IO && !REDUCE) {
-    var gio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('glitch'); gio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
-    document.querySelectorAll('.h-sec').forEach(function (h) { gio.observe(h); });
-  }
 
   /* ================= THE CASE: a hanging lamp on a real pendulum =================
      The top of the cord follows the pointer across the table; the lamp swings behind it and settles.
@@ -134,7 +75,6 @@
   var rig = table.querySelector('.rig'), pool = table.querySelector('.pool');
   function light(f) { if (f === litFile) return; litFile = f; files.forEach(function (x) { x.classList.toggle('is-lit', x === f); }); }
   function centerOf(f) { var tr = table.getBoundingClientRect(), r = f.getBoundingClientRect(); return r.left + r.width / 2 - tr.left; }
-  function fileAt(x) { var tr = table.getBoundingClientRect(), best = null, bd = 1e9; files.forEach(function (f) { var r = f.getBoundingClientRect(), c = r.left + r.width / 2 - tr.left, d = Math.abs(c - x); if (x >= r.left - tr.left - 10 && x <= r.right - tr.left + 10 && d < bd) { bd = d; best = f; } }); return best; }
   var swingOn = !!rig && getComputedStyle(rig).display !== 'none' && !REDUCE;
   // state: pivot x (px), its velocity; angle phi (rad, bob to the right is +), angular velocity
   var P = 0, Pv = 0, T = 0, phi = 0, w = 0, Lpx = 310, G = 15, DAMP = .55, KP = 24, CP = 2 * Math.sqrt(24), lastT = 0, running = false, visible = true, hovering = false;
@@ -170,7 +110,7 @@
   });
   table.addEventListener('pointerleave', function () { if (!swingOn) return; hovering = false; if (litFile) T = centerOf(litFile); });
   files.forEach(function (f) { f.addEventListener('pointerenter', function () { light(f); }); });
-  files.forEach(function (f) { f.addEventListener('focus', function () { light(f); if (swingOn) { T = centerOf(f); swingStart(); } else { light(f); table.style.setProperty('--lx', centerOf(f) + 'px'); } }); });
+  files.forEach(function (f) { f.addEventListener('focus', function () { light(f); if (swingOn) { T = centerOf(f); swingStart(); } else { table.style.setProperty('--lx', centerOf(f) + 'px'); } }); });
   if (IO) {
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) swingStart(); }).observe(table);
     var fio = new IntersectionObserver(function (es) { if (swingOn) return; es.forEach(function (e) { if (e.isIntersecting) light(e.target); }); }, { rootMargin: '-45% 0px -45% 0px' });
@@ -202,19 +142,19 @@
   /* dust in the lamp beam */
   (function () {
     var cv = document.getElementById('dust'); if (!cv || REDUCE || !cv.getContext) return;
-    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), P = [], on = false, last = 0;
+    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), Pt = [], on = false, last = 0;
     function size() { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function spawn(p, anyY) { p.y = anyY ? Math.random() * H : H + 4; var half = .07 + (p.y / H) * .43; p.x = W * (.5 + (Math.random() * 2 - 1) * half); p.r = .5 + Math.random() * 1.6; p.vy = -(.05 + Math.random() * .22); p.vx = (Math.random() - .5) * .12; p.ph = Math.random() * 6.28; p.tw = .6 + Math.random() * 1.6; return p; }
-    size(); for (var i = 0; i < 90; i++) P.push(spawn({}, true));
+    size(); for (var i = 0; i < 90; i++) Pt.push(spawn({}, true));
     window.addEventListener('resize', size);
     function draw(t) {
       if (!on) return; requestAnimationFrame(draw); if (t - last < 33) return; last = t;
       ctx.clearRect(0, 0, W, H);
-      P.forEach(function (p) {
+      Pt.forEach(function (p) {
         p.y += p.vy; p.x += p.vx + Math.sin(t / 2400 + p.ph) * .08; if (p.y < 2) spawn(p);
         var half = .07 + (p.y / H) * .43, edge = Math.abs(p.x / W - .5) / half; if (edge > 1) { spawn(p); return; }
         var fall = (1 - edge * edge) * (1 - p.y / H * .85), a = fall * (.35 + .65 * (.5 + .5 * Math.sin(t / 600 * p.tw + p.ph)));
-        ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#e8fdff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#f5f4f2'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
       });
     }
     if (IO) new IntersectionObserver(function (es) { on = es[0].isIntersecting; if (on) requestAnimationFrame(draw); }).observe(cv);
@@ -222,130 +162,82 @@
   })();
 
   /* ================= TIMELINE: entries light up as you reach them ================= */
-  var tl = document.getElementById('tl'), nowT = new Date(), nextSet = false;
-  TL.forEach(function (e) {
-    var st, cls; if (nowT > e.at) { st = 'Logged'; cls = 'st--done'; } else if (!nextSet) { st = 'Next'; cls = 'st--next'; nextSet = true; } else { st = 'Pending'; cls = 'st--wait'; }
-    var li = document.createElement('li'); li.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="d">' + e.t + '</span><span class="w"><b>' + e.h + '</b><span>' + e.d + '</span></span><span class="st ' + cls + '">' + st + '</span>'; tl.appendChild(li);
-  });
-  var lis = [].slice.call(tl.children);
+  var lis = [].slice.call(document.getElementById('tl').children);
   if (IO && !REDUCE) {
     var lio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var i = lis.indexOf(e.target); setTimeout(function () { e.target.classList.add('is-lit'); }, 120 * (i % 3)); lio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
     lis.forEach(function (li) { lio.observe(li); });
   } else lis.forEach(function (li) { li.classList.add('is-lit'); });
 
   /* ================= QUESTIONS ================= */
-  var qaBox = document.getElementById('qa'), jump = document.getElementById('jump');
-  QA.forEach(function (x, i) {
-    var d = document.createElement('div'); d.className = 'qa';
-    d.innerHTML = '<button type="button" aria-expanded="false" aria-controls="qa' + i + '"><span class="who">Q.' + pad(i + 1) + '</span><span class="q">' + x.q + '</span><span class="pm" aria-hidden="true">+</span></button><div class="a" id="qa' + i + '" hidden><span class="who">A.</span><p>' + x.a + '</p></div>';
+  var jump = document.getElementById('jump');
+  document.querySelectorAll('#qa .qa').forEach(function (d, i) {
     var bt = d.querySelector('button'), ans = d.querySelector('.a');
     bt.addEventListener('click', function () {
       var open = bt.getAttribute('aria-expanded') === 'true'; bt.setAttribute('aria-expanded', String(!open)); ans.hidden = open; d.classList.toggle('is-open', !open);
-      if (!open && x.scare) scare();
+      if (!open && QA[i].scare) scare('tsec-scare-faq');
     });
-    qaBox.appendChild(d);
   });
   /* un-hiding #jump restarts its CSS animation on its own, so no forced reflow is needed.
      The flicker goes on <html>: a filter there does not re-anchor fixed elements like the nav. */
-  var root = document.documentElement;
   function flicker() { root.classList.remove('flicker'); requestAnimationFrame(function () { root.classList.add('flicker'); }); }
   root.addEventListener('animationend', function (e) { if (e.target === root) root.classList.remove('flicker'); });
-  function jumpScare(ms, cls) {
+  function jumpScare() {
     sting();
-    jump.classList.toggle('is-flash', !!cls); jump.hidden = false;
-    setTimeout(function () { jump.hidden = true; jump.classList.remove('is-flash'); flicker(); }, ms);
+    jump.hidden = false;
+    setTimeout(function () { jump.hidden = true; flicker(); }, 450);
   }
-  function scare() { if (scaresOn) jumpScare(1050); }
+  function scare(k) { if (once(k)) jumpScare(); }
   document.getElementById('ask').addEventListener('submit', function (e) {
     e.preventDefault(); var v = document.getElementById('askq').value.trim();
-    window.location.href = 'mailto:tseccodecell26.27@gmail.com?subject=' + encodeURIComponent('TSEC Hacks question') + '&body=' + encodeURIComponent(v);
+    window.location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('TSEC Hacks question') + '&body=' + encodeURIComponent(v);
   });
 
   /* copy email */
   var cm = document.getElementById('copymail');
   cm.addEventListener('click', function () {
-    var txt = document.getElementById('mailaddr').textContent;
     var done = function () { cm.textContent = 'Copied'; setTimeout(function () { cm.textContent = 'Copy email'; }, 1800); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done); else done();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(EMAIL).then(done, done); else done();
   });
 
   /* ================= HANDS ON THE GLASS (register background, plays only when visible) ================= */
   var hv = document.getElementById('handsvid');
   if (hv && !REDUCE) {
+    hv.muted = true;
     var hvLoaded = false;
     var playH = function () { if (!hvLoaded) { hv.src = hv.getAttribute('data-src'); hvLoaded = true; } var p = hv.play(); if (p && p.catch) p.catch(function () {}); };
     if (IO) new IntersectionObserver(function (es) { if (es[0].isIntersecting) playH(); else if (hvLoaded) hv.pause(); }, { rootMargin: '200px 0px' }).observe(hv);
     else playH();
   }
 
-  /* ================= EYES: blink and follow ================= */
-  var pairs = [].slice.call(document.querySelectorAll('.pair'));
-  function blinkLater(p) {
-    setTimeout(function () {
-      var r = p.getBoundingClientRect(), vis = r.bottom > 0 && r.top < window.innerHeight && !document.hidden;
-      if (vis) { p.classList.add('blink'); setTimeout(function () { p.classList.remove('blink');
-        if (Math.random() < .25) setTimeout(function () { p.classList.add('blink'); setTimeout(function () { p.classList.remove('blink'); }, 110); }, 160); }, 120); }
-      blinkLater(p);
-    }, 1800 + Math.random() * 5200);
+  /* ================= HERO FILM + TORCH + PARALLAX ================= */
+  var heroVid = document.querySelector('.scene video');
+  if (heroVid) {
+    heroVid.muted = true; // React sets the property late; mobile autoplay needs it before play()
+    if (REDUCE) { heroVid.removeAttribute('autoplay'); heroVid.pause(); }
+    else { var hp = heroVid.play(); if (hp && hp.catch) hp.catch(function () {}); }
   }
-  if (!REDUCE) pairs.forEach(blinkLater);
-
-  var mx = window.innerWidth / 2, my = window.innerHeight / 2, pending = false, torch = document.getElementById('torch');
-  function follow() {
-    pending = false;
-    document.querySelectorAll('.trk').forEach(function (g) {
-      var svg = g.ownerSVGElement, r = svg.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight || !r.width) return;
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, c = g.getAttribute('data-c');
-      if (c) { var vb = svg.viewBox.baseVal, xy = c.split(','); cx = r.left + (+xy[0] / vb.width) * r.width; cy = r.top + (+xy[1] / vb.height) * r.height; }
-      var m = +(g.getAttribute('data-m') || 8), dx = Math.max(-1, Math.min(1, (mx - cx) / 520)), dy = Math.max(-1, Math.min(1, (my - cy) / 420));
-      g.style.transform = 'translate(' + (dx * m).toFixed(2) + 'px,' + (dy * m * .55).toFixed(2) + 'px)';
-    });
-  }
-  /* flashlight lenses: one per etched wall. Reads happen first, then only transform writes. */
-  var lenses = [].slice.call(document.querySelectorAll('.etch')).map(function (el) {
-    return { el: el, lens: el.querySelector('.etch__lens'), marks: el.querySelector('.etch__marks'), on: false };
-  }), LR = 180;
-  function sizeMarks() { lenses.forEach(function (l) { l.marks.style.width = l.el.clientWidth + 'px'; l.marks.style.height = l.el.clientHeight + 'px'; }); }
-  function moveLight() {
-    torch.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
-    var rects = lenses.map(function (l) { return l.el.getBoundingClientRect(); });
-    lenses.forEach(function (l, i) {
-      var r = rects[i], x = mx - r.left, y = my - r.top, inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
-      if (inside !== l.on) { l.on = inside; l.lens.classList.toggle('is-on', inside); }
-      if (!inside) return;
-      l.lens.style.transform = 'translate3d(' + (x - LR).toFixed(1) + 'px,' + (y - LR).toFixed(1) + 'px,0)';
-      l.marks.style.transform = 'translate3d(' + (LR - x).toFixed(1) + 'px,' + (LR - y).toFixed(1) + 'px,0)';
-    });
-  }
+  var torch = document.getElementById('torch'), mx = 0, my = 0, pending = false;
   var lightOn = FINE && !REDUCE;
-  if (lightOn) { sizeMarks(); window.addEventListener('resize', sizeMarks); }
-
-  /* hero parallax: three depths eased toward the pointer, only while the hero is on screen */
-  var heroImg = document.querySelector('.scene img'), heroFog = document.querySelector('.scene .fog'), heroSvg = document.querySelector('.scene svg');
+  var scene = document.querySelector('.scene'), heroFog = document.querySelector('.scene .fog');
   var px = 0, py = 0, ptx = 0, pty = 0, pRun = false, heroSeen = true;
   function parallax() {
     px += (ptx - px) * .08; py += (pty - py) * .08;
-    heroImg.style.transform = 'translate3d(' + (px * 4).toFixed(2) + 'px,' + (py * 4).toFixed(2) + 'px,0) scale(1.012)';
+    scene.style.transform = 'translate3d(' + (px * 4).toFixed(2) + 'px,' + (py * 4).toFixed(2) + 'px,0)';
     heroFog.style.transform = 'translate3d(' + (px * 10).toFixed(2) + 'px,' + (py * 10).toFixed(2) + 'px,0)';
-    heroSvg.style.transform = 'translate3d(' + (px * 14).toFixed(2) + 'px,' + (py * 14).toFixed(2) + 'px,0)';
     if (heroSeen && (Math.abs(ptx - px) > .002 || Math.abs(pty - py) > .002)) requestAnimationFrame(parallax); else pRun = false;
   }
   if (lightOn && IO) new IntersectionObserver(function (es) { heroSeen = es[0].isIntersecting; }).observe(hero);
-
-  function frame() { pending = false; follow(); if (lightOn) moveLight(); }
-  if (!REDUCE) {
+  function frame() { pending = false; if (lightOn) torch.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)'; }
+  if (lightOn) {
     window.addEventListener('pointermove', function (e) {
       mx = e.clientX; my = e.clientY;
-      if (FINE) {
-        torch.classList.add('is-on');
-        // pointer to the left/top pushes the far scene right/down, like leaning to look around it
-        ptx = -(mx / window.innerWidth * 2 - 1); pty = -(my / window.innerHeight * 2 - 1);
-        if (heroSeen && !pRun && !root.classList.contains('intro-on')) { pRun = true; requestAnimationFrame(parallax); }
-      }
+      torch.classList.add('is-on');
+      // pointer to the left/top pushes the far scene right/down, like leaning to look around it
+      ptx = -(mx / window.innerWidth * 2 - 1); pty = -(my / window.innerHeight * 2 - 1);
+      if (heroSeen && !pRun) { pRun = true; requestAnimationFrame(parallax); }
       if (!pending) { pending = true; requestAnimationFrame(frame); }
     }, { passive: true });
-    document.addEventListener('pointerleave', function () { torch.classList.remove('is-on'); lenses.forEach(function (l) { l.on = false; l.lens.classList.remove('is-on'); }); });
-    window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(frame); } }, { passive: true });
+    document.addEventListener('pointerleave', function () { torch.classList.remove('is-on'); });
   }
 
   /* ================= ROUTES: room file and the watchers ================= */
@@ -367,10 +259,10 @@
     if (target) {
       if (!openPage) lastY = window.scrollY;
       [sponsor, roompage].forEach(function (p) { p.hidden = p !== target; });
-      target.scrollTop = 0; document.documentElement.style.overflow = 'hidden'; openPage = target;
+      target.scrollTop = 0; root.style.overflow = 'hidden'; openPage = target;
       var f = target.querySelector('.back'); if (f) f.focus({ preventScroll: true });
     } else if (openPage) {
-      sponsor.hidden = true; roompage.hidden = true; document.documentElement.style.overflow = ''; openPage = null;
+      sponsor.hidden = true; roompage.hidden = true; root.style.overflow = ''; openPage = null;
       var el = h && document.getElementById(h); if (el) el.scrollIntoView(); else window.scrollTo(0, lastY);
     }
   }
@@ -391,7 +283,7 @@
     buzzG = ac.createGain(); buzzG.gain.value = .012; bz.connect(bf); bf.connect(buzzG); buzzG.connect(master); bz.start();
     // air
     var len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), last = 0;
-    for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
+    for (var i = 0; i < len; i++) { var wn = Math.random() * 2 - 1; last = (last + .02 * wn) / 1.02; d[i] = last * 3.5; }
     var n = ac.createBufferSource(); n.buffer = buf; n.loop = true; var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = .7;
     var ng = ac.createGain(); ng.gain.value = .22; n.connect(bp); bp.connect(ng); ng.connect(master); n.start();
     nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); var nd = nbuf.getChannelData(0); for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
@@ -425,7 +317,7 @@
     var t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(.7, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); g.connect(ac.destination);
     [233, 247, 262, 277, 466, 494].forEach(function (f) { var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + 1.4); var og = ac.createGain(); og.gain.value = .1; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.6); });
   }
-  document.querySelectorAll('.btn, .door, .file').forEach(function (b) { b.addEventListener('mouseenter', click); });
+  document.querySelectorAll('.btn, .cam, .file').forEach(function (b) { b.addEventListener('mouseenter', click); });
   document.addEventListener('lampflicker', function () { if (soundOn && ac) flickerBuzz(); });
   var soundBtn = document.getElementById('sound');
   soundBtn.addEventListener('click', function () {
@@ -439,43 +331,53 @@
     if (soundOn) evTimer = setTimeout(roomEvent, 2500);
   });
 
-  /* ================= THE THREE SCARES ================= */
-  /* 1. Peripheral peek: once you scroll past the rooms, something leans in from the right edge.
-        It snaps away the moment the pointer moves, or after 1.2s. */
-  var lurkTimer = null, lurkX = null, lurkY = null;
-  function hideLurk() {
-    clearTimeout(lurkTimer); lurk.classList.remove('is-on'); lurkX = null;
-    window.removeEventListener('pointermove', lurkMove); window.removeEventListener('pointerdown', hideLurk);
-  }
-  // browsers send a synthetic pointermove after scrolling with the same coordinates; only real movement counts
-  function lurkMove(e) {
-    if (lurkX === null) { lurkX = e.clientX; lurkY = e.clientY; return; }
-    if (Math.abs(e.clientX - lurkX) + Math.abs(e.clientY - lurkY) > 6) hideLurk();
-  }
-  function showLurk() {
-    if (openPage || root.classList.contains('intro-on') || document.hidden || !once('tsec-scare-peek')) return;
-    lurk.classList.add('is-on');
-    window.addEventListener('pointermove', lurkMove, { passive: true }); window.addEventListener('pointerdown', hideLurk, { passive: true });
-    lurkTimer = setTimeout(hideLurk, 1200);
-  }
-  if (IO) {
-    // root = lower half of the viewport: #rooms leaves it upward when its bottom edge passes the middle of the screen
-    var rio = new IntersectionObserver(function (es) {
-      var e = es[0]; if (!e.isIntersecting && e.boundingClientRect.bottom < window.innerHeight / 2) { showLurk(); if (sget('tsec-scare-peek')) rio.disconnect(); }
-    }, { rootMargin: '-50% 0px 0px 0px' });
-    rio.observe(document.getElementById('rooms'));
-  }
-
-  /* 2. Sudden flash: the first time Room 02 (The Nun) is opened, a 0.35s flash, a sting and the lights stutter. */
+  /* ================= SCARES ================= */
+  /* Room 02 (The Nun): the first time it is opened, the jump scare fires */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href="#room-nun"]');
-    if (a && once('tsec-scare-nun')) jumpScare(350, true);
+    if (a) scare('tsec-scare-nun');
   });
 
-  /* 3. Tab-switch creep: leave the tab and it begs you to stay. */
+  /* Tab-switch creep: leave the tab and it begs you to stay. */
   var creeping = false;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (once('tsec-scare-tab')) { creeping = true; document.title = "DON'T LEAVE."; } }
     else if (creeping) { creeping = false; document.title = 'TSEC Hacks'; }
   });
-})();
+
+  /* ================= RECOVERED TERMINAL ================= */
+  var NOTES = {}; ITEMS.forEach(function (it) { NOTES[it.id] = it.note; });
+  var note = document.getElementById('note'), noteSr = document.getElementById('note-sr'), items = [].slice.call(document.querySelectorAll('.item')), twRun = 0;
+  /* typewriter without reflow: the whole line is laid out once as hidden characters, then each frame only flips visibility */
+  function typeLine(text, cls, append) {
+    var run = ++twRun, p = document.createElement('p'), frag = document.createDocumentFragment(), chars = [];
+    if (cls) p.className = cls;
+    for (var i = 0; i < text.length; i++) { var s = document.createElement('span'); s.className = 'tw'; s.textContent = text[i]; chars.push(s); frag.appendChild(s); }
+    p.appendChild(frag); var caret = document.createElement('span'); caret.className = 'caret'; p.appendChild(caret);
+    var old = note.querySelector('.caret'); if (old) old.remove();
+    if (!append) note.textContent = '';
+    note.appendChild(p); noteSr.textContent = text;
+    var k = 0, per = REDUCE ? text.length : 3;
+    (function tick() { if (run !== twRun) { chars.forEach(function (c) { c.classList.add('on'); }); return; }
+      for (var n = 0; n < per && k < chars.length; n++, k++) chars[k].classList.add('on');
+      if (k < chars.length) requestAnimationFrame(tick); })();
+  }
+  items.forEach(function (b) {
+    b.addEventListener('click', function () {
+      items.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      typeLine(NOTES[b.getAttribute('data-item')]); poke();
+    });
+  });
+  /* idle scare: stop moving for 15s while the note is on screen and it notices (scares on, once per visit) */
+  var lastMove = Date.now(), idleT = null, termSeen = false;
+  function poke() { lastMove = Date.now(); }
+  ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, poke, { passive: true }); });
+  function idleCheck() {
+    clearTimeout(idleT); if (!termSeen || sget('tsec-scare-idle')) return;
+    var left = 15000 - (Date.now() - lastMove);
+    if (left > 0) { idleT = setTimeout(idleCheck, left + 50); return; }
+    if (document.hidden || openPage) { poke(); idleT = setTimeout(idleCheck, 15050); return; }
+    if (once('tsec-scare-idle')) typeLine('YOU STOPPED MOVING.', 'warn', true);
+  }
+  if (IO) new IntersectionObserver(function (es) { termSeen = es[0].isIntersecting; if (termSeen) { poke(); idleCheck(); } else clearTimeout(idleT); }, { threshold: .4 }).observe(document.querySelector('.mac'));
+}

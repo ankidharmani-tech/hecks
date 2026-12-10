@@ -2,8 +2,19 @@
   "name": "tsec-hacks-website",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "TSEC Hacks 2027 website by TSEC CodeCell",
   "scripts": {
-    "dev": "npx --yes serve . -l 8000"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
   }
 }
