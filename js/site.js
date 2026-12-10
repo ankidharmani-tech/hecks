@@ -12,28 +12,11 @@
     day2End: new Date('2027-02-04T23:59:59+05:30'),
     unstopUrl: '' /* paste the Unstop link here when it is live */
   };
-  var ROOMS = [
-    { id: 'annabelle', no: '01', name: 'Annabelle', place: 'Room 01 · The Doll Room', line: 'She was facing the wall when we locked up.',
-      desc: 'A glass case in the corner. A rocking chair that keeps rocking after you look away. By morning, she was facing your screen.',
-      rules: ['Never open the glass case, however good the WiFi is next to it.', 'If the doll is on your desk, it is your turn to present.', 'The lights stay on. Always.'] },
-    { id: 'nun', no: '02', name: 'The Nun', place: 'Room 02 · The Chapel', line: 'Count the figures in the corridor. Then count again.',
-      desc: 'Long benches, tall windows and a corridor that is a little longer than it should be. Someone at the far end is always watching the door.',
-      rules: ['Silence after midnight. Type softly.', 'Do not stare down the corridor for too long.', 'If the count changes, tell a mentor. Do not tell the figures.'] },
-    { id: 'tumbbad', no: '03', name: 'Tumbbad', place: 'Room 03 · The Hoard', line: 'It never stops raining here.',
-      desc: 'The rain on the windows does not stop, and something below the floor is very hungry. There is gold in this room, if you know where to dig.',
-      rules: ['Take only what you need from the snack table. Greed is how he finds you.', 'Always carry a little food. Trust us.', 'Never go down to the basement alone.'] },
-    { id: 'hades', no: '04', name: 'Hades', place: 'Room 04 · The Underworld', line: 'Every soul pays the ferryman.',
-      desc: 'A river runs through the middle of this room and the ferryman only takes one kind of coin: a build that actually runs.',
-      rules: ['Cross the river only with a build that runs.', 'Do not look back at your old commits.', 'The three-headed dog guards the charging points. Be polite.'] },
-    { id: 'it', no: '05', name: 'IT', place: 'Room 05 · The Sewer', line: 'Everyone floats down here. Especially the bugs.',
-      desc: 'Red balloons drift above every desk and the drains gurgle when the build fails. Somewhere below, something knows your name.',
-      rules: ['A red balloon at your desk means you asked for a mentor.', 'Do not follow anything into the drain.', 'If a voice from the drain offers you a fix, keep coding.'] }
-  ];
   var TL = [
     { t: '1 Jan 2027', at: EVENT.regOpen, h: 'Registrations open', d: 'Sign up on Unstop or on this website.' },
     { t: '20 Jan 2027', at: EVENT.regClose, h: 'Registrations close', d: 'The visitor book is sealed at midnight.' },
     { t: 'By 26 Jan', at: EVENT.interviewsBy, h: 'Interviews', d: 'Every registered team gets questioned. Shortlisting wraps up.' },
-    { t: '3 Feb 2027', at: EVENT.day1, h: 'The lamps come on', d: 'Teams enter their rooms. Twenty-four hours on the clock.' },
+    { t: '3 Feb 2027', at: EVENT.day1, h: 'The lamps come on', d: 'Teams take their seats. Twenty-four hours on the clock.' },
     { t: '4 Feb 2027', at: EVENT.day2End, h: 'Final round & verdict', d: 'Top five teams per lead face the final round. One winner and one runner-up per lead.' }
   ];
   var QA = [
@@ -94,14 +77,6 @@
     } else document.querySelectorAll(sel).forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  /* ================= ROOMS ================= */
-  var doors = document.getElementById('doors');
-  ROOMS.forEach(function (rm, i) {
-    var a = document.createElement('a'); a.className = 'door reveal'; a.href = '#room-' + rm.id; a.style.transitionDelay = (i * 80) + 'ms';
-    a.innerHTML = '<span class="door__no">Room ' + rm.no + '</span><span class="peek">' + PEEK + '</span><span class="door__name"><b>' + rm.name + '</b><span>' + rm.place.split(' · ')[1] + '</span><i>' + rm.line + '</i></span><span class="slit" aria-hidden="true"></span><span class="gap" aria-hidden="true"></span>';
-    doors.appendChild(a);
-  });
-  doors.addEventListener('transitionend', function (e) { if (e.target.classList.contains('door')) e.target.style.transitionDelay = '0ms'; });
   revealAll('.reveal');
 
   /* ================= THE CASE: a hanging lamp on a real pendulum =================
@@ -304,34 +279,21 @@
     window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(follow); } }, { passive: true });
   }
 
-  /* ================= ROUTES: room file and the watchers ================= */
-  var roompage = document.getElementById('roompage'), sponsor = document.getElementById('sponsor'), lastY = 0, openPage = null;
-  function showRoom(id) {
-    var idx = -1; ROOMS.forEach(function (rm, i) { if (rm.id === id) idx = i; }); if (idx < 0) return false;
-    var rm = ROOMS[idx];
-    document.getElementById('room-no').textContent = rm.no; document.getElementById('room-name').textContent = rm.name; document.getElementById('room-line').textContent = rm.line;
-    document.getElementById('room-place').textContent = rm.place; document.getElementById('room-desc').textContent = rm.desc;
-    document.getElementById('room-rules').innerHTML = rm.rules.map(function (x) { return '<li>' + x + '</li>'; }).join('');
-    var prev = ROOMS[(idx + ROOMS.length - 1) % ROOMS.length], next = ROOMS[(idx + 1) % ROOMS.length];
-    document.getElementById('room-nav').innerHTML = '<a class="btn btn--glass btn--sm" href="#room-' + prev.id + '">← ' + prev.name + '</a><a class="btn btn--glass btn--sm" href="#room-' + next.id + '">' + next.name + ' →</a><a class="btn btn--light btn--sm" href="#register">Step into the light</a>';
-    return true;
-  }
+  /* ================= ROUTES: the watchers ================= */
+  var sponsor = document.getElementById('sponsor'), lastY = 0, openPage = null;
   function route() {
-    var h = location.hash.replace('#', ''), target = null;
-    if (h === 'sponsor') target = sponsor;
-    else if (h.indexOf('room-') === 0 && showRoom(h.slice(5))) target = roompage;
+    var h = location.hash.replace('#', ''), target = h === 'sponsor' ? sponsor : null;
     if (target) {
       if (!openPage) lastY = window.scrollY;
-      [sponsor, roompage].forEach(function (p) { p.hidden = p !== target; });
-      target.scrollTop = 0; document.documentElement.style.overflow = 'hidden'; openPage = target;
+      target.hidden = false; target.scrollTop = 0; document.documentElement.style.overflow = 'hidden'; openPage = target;
       var f = target.querySelector('.back'); if (f) f.focus({ preventScroll: true });
     } else if (openPage) {
-      sponsor.hidden = true; roompage.hidden = true; document.documentElement.style.overflow = ''; openPage = null;
+      sponsor.hidden = true; document.documentElement.style.overflow = ''; openPage = null;
       var el = h && document.getElementById(h); if (el) el.scrollIntoView(); else window.scrollTo(0, lastY);
     }
   }
   window.addEventListener('hashchange', route); route();
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openPage) location.hash = openPage === roompage ? 'rooms' : 'top'; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openPage) location.hash = 'top'; });
 
   /* ================= SOUND: interrogation room tone (synthesised, off until asked) ================= */
   var ac = null, master = null, soundOn = false, evTimer = null, nbuf = null, buzzG = null;
