@@ -23,8 +23,8 @@
       desc: 'The rain on the windows does not stop, and something below the floor is very hungry. There is gold in this room, if you know where to dig.',
       rules: ['Take only what you need from the snack table. Greed is how he finds you.', 'Always carry a little food. Trust us.', 'Never go down to the basement alone.'] },
     { id: 'hades', no: '04', name: 'Hades', place: 'Room 04 · The Underworld', line: 'Every soul pays the ferryman.',
-      desc: 'A river runs through the middle of this room and the ferryman only takes one kind of coin: a working deployment.',
-      rules: ['Cross the river only with a live link.', 'Do not look back at your old commits.', 'The three-headed dog guards the charging points. Be polite.'] },
+      desc: 'A river runs through the middle of this room and the ferryman only takes one kind of coin: a build that actually runs.',
+      rules: ['Cross the river only with a build that runs.', 'Do not look back at your old commits.', 'The three-headed dog guards the charging points. Be polite.'] },
     { id: 'it', no: '05', name: 'IT', place: 'Room 05 · The Sewer', line: 'Everyone floats down here. Especially the bugs.',
       desc: 'Red balloons drift above every desk and the drains gurgle when the build fails. Somewhere below, something knows your name.',
       rules: ['A red balloon at your desk means you asked for a mentor.', 'Do not follow anything into the drain.', 'If a voice from the drain offers you a fix, keep coding.'] }
@@ -39,8 +39,7 @@
   var QA = [
     { q: 'When and where is it?', a: '3 and 4 February 2027. Twenty-four hours straight at TSEC, Bandra.' },
     { q: 'When do registrations open?', a: 'On 1 January 2027, on Unstop and on this website. They close on 20 January.' },
-    { q: 'Is deployment mandatory?', a: 'Yes. Every project in every lead must be deployed. If it is not live, it did not happen.' },
-    { q: 'What can we build?', a: 'Three leads: Web & App, AI & ML (datasets provided for every problem statement) and Product (open innovation).' },
+    { q: 'What can we build?', a: 'Three leads: Web & App, AI & ML (datasets provided for every problem statement) and Open Innovation, new this year, with details coming soon.' },
     { q: 'How are teams selected?', a: 'Registered teams are shortlisted through interviews, completed by 26 January.' },
     { q: 'Will there be mentors?', a: 'Yes. Ten mentors walk the corridors through the night.' },
     { q: 'How many teams win?', a: 'One winner and one runner-up in each of the three leads. The top five teams per lead reach the final round.' },
@@ -68,6 +67,8 @@
     if (p.to) { var s = Math.max(0, Math.floor((p.to - now) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); s = s % 60;
       txt = pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s); sh = d + 'd ' + pad(h) + 'h ' + pad(m) + 'm'; }
     cdEls.forEach(function (e) { e.textContent = txt; });
+    var parts = p.to ? txt.split(':') : ['00', '00', '00', '00'];
+    ['d', 'h', 'm', 's'].forEach(function (k, i) { var el = document.querySelector('[data-cd-u="' + k + '"]'); if (el && el.textContent !== parts[i]) { el.textContent = parts[i]; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } });
     cdShort.forEach(function (e) { e.textContent = sh; });
     cdLabels.forEach(function (e) { e.textContent = e.closest('.spec') ? p.short : p.label; });
   }
