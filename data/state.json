@@ -5,15 +5,12 @@
   "dates": {
     "registrationsOpen": "2027-01-01T00:00:00+05:30",
     "registrationsClose": "2027-01-20T23:59:59+05:30",
-    "shortlistOut": null,
-    "interviewsEnd": "2027-01-26T23:59:59+05:30",
     "eventStart": "2027-02-03T09:00:00+05:30",
     "hackingEnd": "2027-02-04T09:00:00+05:30",
     "verdict": "2027-02-04T23:59:59+05:30"
   },
   "teams": {
     "shortlist": [],
-    "selected": [],
     "finalists": [],
     "winners": []
   }
