@@ -147,10 +147,18 @@
   });
   table.addEventListener('pointerleave', function () { if (!swingOn) return; hovering = false; if (litFile) T = centerOf(litFile); });
   files.forEach(function (f) { f.addEventListener('pointerenter', function () { light(f); }); });
+  // phones: the lamp hangs over the stacked files; scrolling and tapping set it swinging
+  var lastSY = window.scrollY;
+  window.addEventListener('scroll', function () {
+    var dy = window.scrollY - lastSY; lastSY = window.scrollY;
+    if (!swingOn || FINE || !visible) return;
+    w += Math.max(-.09, Math.min(.09, dy * .0011)); swingStart();
+  }, { passive: true });
+  files.forEach(function (f, i) { f.addEventListener('touchstart', function () { light(f); if (swingOn) { w += (i - 1 || (Math.random() < .5 ? -1 : 1)) * .16; swingStart(); } }, { passive: true }); });
   files.forEach(function (f) { f.addEventListener('focus', function () { light(f); if (swingOn) { T = centerOf(f); swingStart(); } else { light(f); table.style.setProperty('--lx', centerOf(f) + 'px'); } }); });
   if (IO) {
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) swingStart(); }).observe(table);
-    var fio = new IntersectionObserver(function (es) { if (swingOn) return; es.forEach(function (e) { if (e.isIntersecting) light(e.target); }); }, { rootMargin: '-45% 0px -45% 0px' });
+    var fio = new IntersectionObserver(function (es) { if (FINE) return; es.forEach(function (e) { if (e.isIntersecting) light(e.target); }); }, { rootMargin: '-45% 0px -45% 0px' });
     files.forEach(function (f) { fio.observe(f); });
   }
 
