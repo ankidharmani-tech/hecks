@@ -516,3 +516,56 @@ html.intro-on .hero__title, html.intro-on .hero__bot { opacity: 0; translate: 0 
 .claim .wrap { z-index: 3; }
 @media (max-width: 760px) { .bush, .hero .bush { width: 52vw; bottom: -6px; } .bush--l { left: -10vw; } .bush--r { right: -10vw; } }
 @media (prefers-reduced-motion: reduce) { .bush { animation: none !important; } }
+
+/* ---------- domain cards: a shadowed scene for each file, dealt onto the table, tilting towards the cursor ---------- */
+.file { transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) rotate(var(--r, 0deg));
+  transition: background .7s, color .7s, box-shadow .7s, transform .35s cubic-bezier(.2,.8,.2,1), border-color .7s, text-shadow .7s, backdrop-filter .7s, opacity .8s ease, translate 1s cubic-bezier(.2,.8,.2,1), rotate 1s cubic-bezier(.2,.8,.2,1); }
+.file.is-lit { transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(-10px); }
+.table:not(.dealt) .file { opacity: 0; translate: 0 80px; rotate: 10deg; }
+.table:not(.dealt) .file:nth-child(2) { rotate: -8deg; }
+.file:nth-child(2) { transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, .16s, .16s, .16s; }
+.file:nth-child(3) { transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, .32s, .32s, .32s; }
+.file .art { display: block; width: calc(100% + 44px); height: auto; aspect-ratio: 240 / 130; margin: -24px -22px 12px; overflow: hidden;
+  translate: var(--px, 0px) var(--py, 0px); transition: translate .35s cubic-bezier(.2,.8,.2,1), filter .7s;
+  filter: drop-shadow(0 10px 14px rgba(0,0,0,.65)); -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent); }
+.file.is-lit .art { filter: drop-shadow(0 0 16px rgba(127,214,228,.4)) brightness(1.25); }
+.art .sil { fill: #04070e; stroke: rgba(127,214,228,.3); stroke-width: 1; }
+.art .rim { fill: none; stroke: rgba(127,214,228,.32); stroke-width: 1; }
+.art .dot { fill: rgba(191,246,251,.35); }
+.art .code { fill: none; stroke: rgba(127,214,228,.18); stroke-width: 3; stroke-linecap: round; }
+.art .crack { fill: none; stroke: rgba(225,252,255,.6); stroke-width: 1; }
+.art__webs path { fill: none; stroke: rgba(191,246,251,.22); stroke-width: .8; animation: webglint 5s ease-in-out infinite; }
+@keyframes webglint { 50% { stroke: rgba(191,246,251,.42); } }
+.art__spider { transform-box: view-box; transform-origin: 196px 0; animation: dangle 3.4s ease-in-out infinite alternate; }
+@keyframes dangle { from { transform: translateY(-8px) rotate(-4deg); } to { transform: translateY(18px) rotate(4deg); } }
+.art .thread { stroke: rgba(191,246,251,.38); stroke-width: .7; }
+.art .legs path { fill: none; stroke: #02040a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.art .body { fill: #02040a; stroke: rgba(127,214,228,.28); stroke-width: .6; }
+.art .red { fill: #ff4d4d; animation: redblink 4.5s infinite; }
+@keyframes redblink { 0%, 88%, 100% { opacity: 1; } 90%, 93% { opacity: 0; } }
+.art .trace { fill: none; stroke: rgba(127,214,228,.22); stroke-width: 1.4; }
+.art .pulse { fill: none; stroke: #bff6fb; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 7 90; animation: flow 2.6s linear infinite; }
+@keyframes flow { from { stroke-dashoffset: 97; } to { stroke-dashoffset: 0; } }
+.art .node { fill: #04070e; stroke: rgba(191,246,251,.65); stroke-width: 1.2; animation: nodep 2.6s ease-in-out infinite; }
+@keyframes nodep { 50% { fill: rgba(191,246,251,.6); } }
+.art .scan { fill: rgba(191,246,251,.5); transform-box: view-box; animation: scan 3.2s linear infinite; }
+@keyframes scan { from { transform: translateY(14px); } to { transform: translateY(118px); } }
+.art .eye { fill: #f2f9ff; }
+.art__eyes { transform-box: fill-box; transform-origin: center; animation: aiblink 5.5s infinite; }
+@keyframes aiblink { 0%, 90%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.08); } 96% { transform: scaleY(1); } }
+.art .cord { stroke: #0e1829; stroke-width: 2; }
+.art .bulb, .art .leak { animation: bulbflick 6s steps(1) infinite; }
+@keyframes bulbflick { 0%, 18%, 22%, 60%, 64%, 100% { opacity: .95; } 19% { opacity: .25; } 21% { opacity: .7; } 61% { opacity: .15; } 62% { opacity: .8; } 63% { opacity: .35; } }
+.art .fil { fill: none; stroke: #fff; stroke-width: 1.1; }
+.art .bar { fill: none; stroke: #0a1322; stroke-width: 2.4; }
+.art .cage, .art .chain, .art .lock { filter: drop-shadow(0 0 .7px rgba(150,225,240,.75)); }
+.art .chain ellipse { fill: none; stroke: #17243b; stroke-width: 1.9; }
+.art .shackle { fill: none; stroke: #0f1a2c; stroke-width: 3; }
+.art .key { fill: #bff6fb; }
+.art__orbit { transform-box: view-box; transform-origin: 120px 64px; animation: orbit 7s linear infinite; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.art .moth { transform-box: fill-box; transform-origin: center; animation: flutter .13s ease-in-out infinite alternate; }
+.art .moth path, .art .moth ellipse { fill: #02040a; }
+@keyframes flutter { to { transform: scaleX(.3); } }
+@media (max-width: 760px) { .file .art { aspect-ratio: auto; height: 140px; } }
+@media (prefers-reduced-motion: reduce) { .art, .art * { animation: none !important; } .table:not(.dealt) .file { opacity: 1; translate: none; rotate: none; } }

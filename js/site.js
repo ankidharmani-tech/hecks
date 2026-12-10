@@ -147,6 +147,18 @@
   });
   table.addEventListener('pointerleave', function () { if (!swingOn) return; hovering = false; if (litFile) T = centerOf(litFile); });
   files.forEach(function (f) { f.addEventListener('pointerenter', function () { light(f); }); });
+  // the files are dealt onto the table when it comes into view
+  if (IO && !REDUCE) { var dio = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { table.classList.add('dealt'); dio.disconnect(); } }, { rootMargin: '0px 0px -15% 0px' }); dio.observe(table); }
+  else table.classList.add('dealt');
+  // each file tilts towards the cursor, its picture sits a little deeper than the text
+  if (FINE && !REDUCE) files.forEach(function (f) {
+    f.addEventListener('pointermove', function (e) {
+      var r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      f.style.setProperty('--ty', (x * 16).toFixed(2) + 'deg'); f.style.setProperty('--tx', (-y * 12).toFixed(2) + 'deg');
+      f.style.setProperty('--px', (-x * 12).toFixed(1) + 'px'); f.style.setProperty('--py', (-y * 8).toFixed(1) + 'px');
+    });
+    f.addEventListener('pointerleave', function () { ['--tx', '--ty', '--px', '--py'].forEach(function (k) { f.style.removeProperty(k); }); });
+  });
   // phones: the lamp hangs over the stacked files; scrolling and tapping set it swinging
   var lastSY = window.scrollY;
   window.addEventListener('scroll', function () {
