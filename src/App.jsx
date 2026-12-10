@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import Nav from './components/Nav.jsx';
-import Hero from './components/Hero.jsx';
+import Hero from './components/hero/Hero.jsx';
 import Case from './components/Case.jsx';
 import Terminal from './components/Terminal.jsx';
 import Rooms from './components/Rooms.jsx';

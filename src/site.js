@@ -209,21 +209,14 @@ export function initSite() {
     else playH();
   }
 
-  /* ================= HERO FILM + TORCH + PARALLAX ================= */
-  var heroVid = document.querySelector('.scene video');
-  if (heroVid) {
-    heroVid.muted = true; // React sets the property late; mobile autoplay needs it before play()
-    if (REDUCE) { heroVid.removeAttribute('autoplay'); heroVid.pause(); }
-    else { var hp = heroVid.play(); if (hp && hp.catch) hp.catch(function () {}); }
-  }
+  /* ================= TORCH + PARALLAX ================= */
   var torch = document.getElementById('torch'), mx = 0, my = 0, pending = false;
   var lightOn = FINE && !REDUCE;
-  var scene = document.querySelector('.scene'), heroFog = document.querySelector('.scene .fog');
+  var scene = document.querySelector('.scene');
   var px = 0, py = 0, ptx = 0, pty = 0, pRun = false, heroSeen = true;
   function parallax() {
     px += (ptx - px) * .08; py += (pty - py) * .08;
     scene.style.transform = 'translate3d(' + (px * 4).toFixed(2) + 'px,' + (py * 4).toFixed(2) + 'px,0)';
-    heroFog.style.transform = 'translate3d(' + (px * 10).toFixed(2) + 'px,' + (py * 10).toFixed(2) + 'px,0)';
     if (heroSeen && (Math.abs(ptx - px) > .002 || Math.abs(pty - py) > .002)) requestAnimationFrame(parallax); else pRun = false;
   }
   if (lightOn && IO) new IntersectionObserver(function (es) { heroSeen = es[0].isIntersecting; }).observe(hero);
@@ -273,7 +266,7 @@ export function initSite() {
   var ac = null, master = null, soundOn = false, evTimer = null, nbuf = null, buzzG = null;
   function initAudio() {
     var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return false;
-    ac = new Ctx(); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    ac = ac || new Ctx(); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
     // low room drone
     var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 150; lp.Q.value = 3; lp.connect(master);
     [49, 49.6, 73.4, 36.7].forEach(function (f, i) { var o = ac.createOscillator(); o.type = i === 3 ? 'sine' : 'sawtooth'; o.frequency.value = f; var g = ac.createGain(); g.gain.value = i === 3 ? .24 : .05; o.connect(g); g.connect(lp); o.start(); });
@@ -344,6 +337,153 @@ export function initSite() {
     if (document.hidden) { if (once('tsec-scare-tab')) { creeping = true; document.title = "DON'T LEAVE."; } }
     else if (creeping) { creeping = false; document.title = 'TSEC Hacks'; }
   });
+
+  /* ================= HERO LIGHT SWITCH =================
+     Drag the cord down (or click / Enter / Space) to toggle the light. A spring brings it back.
+     The third pull fires the jump scare (once per visit, scares on). Scrolling away or reduced
+     motion turns the light on, so nobody is left in the dark. */
+  var heroSw = document.querySelector('.hero--switch');
+  if (heroSw) (function () {
+    var pull = document.getElementById('cordpull');
+    var lit = false, hasLit = false, pulls = 0, y = 0, v = 0, springing = false, last = 0, drag = null, suppress = false, flickT = null;
+    function setY() { pull.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)'; }
+    function springStep(t) {
+      if (drag) { springing = false; return; }
+      var dt = Math.min(.032, (t - (last || t)) / 1000 || .016); last = t;
+      v += (-380 * y - 14 * v) * dt; y += v * dt;
+      if (Math.abs(y) < .2 && Math.abs(v) < 3) { y = 0; v = 0; setY(); springing = false; return; }
+      setY(); requestAnimationFrame(springStep);
+    }
+    function spring() { if (!springing) { springing = true; last = 0; requestAnimationFrame(springStep); } }
+
+    /* a crisp switch: a bright tick, a plastic tock and a low thunk; turning on adds a short tube hum */
+    function switchSound(on) {
+      var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      if (!ac) ac = new Ctx();
+      if (ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime + .005, len = Math.floor(ac.sampleRate * .03), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
+      var n = ac.createBufferSource(); n.buffer = b; var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+      var ng = ac.createGain(); ng.gain.value = .5; n.connect(hp); hp.connect(ng); ng.connect(ac.destination); n.start(t);
+      [[on ? 1900 : 1500, 900, .035, .22], [150, 70, .08, .35]].forEach(function (p) {
+        var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(p[0], t); o.frequency.exponentialRampToValueAtTime(p[1], t + p[2]);
+        g.gain.setValueAtTime(p[3], t); g.gain.exponentialRampToValueAtTime(.0001, t + p[2] + .02); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + p[2] + .05);
+      });
+      if (!on) return;
+      var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; var hg = ac.createGain();
+      hg.gain.setValueAtTime(0, t); [[.05, .03], [.14, .005], [.24, .03], [.36, .005], [.48, .028]].forEach(function (k) { hg.gain.setValueAtTime(k[1], t + k[0]); });
+      hg.gain.setTargetAtTime(0, t + .9, .5); lp.connect(hg); hg.connect(ac.destination);
+      [100, 200, 300].forEach(function (f, i) { var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; var g = ac.createGain(); g.gain.value = [1, .45, .2][i]; o.connect(g); g.connect(lp); o.start(t); o.stop(t + 3.5); });
+    }
+
+    function paint() {
+      heroSw.classList.toggle('is-lit', lit);
+      pull.setAttribute('aria-checked', String(lit));
+      pull.setAttribute('aria-label', lit ? 'Pull the switch to turn off the light' : 'Pull the switch to turn on the light');
+    }
+    /* the bulb is dying: while lit, one of two irregular stutters every 5-8s */
+    var dieT = null, dieEnd = null;
+    function scheduleDie() {
+      clearTimeout(dieT); if (!lit || REDUCE) return;
+      dieT = setTimeout(function () {
+        if (lit && !document.hidden && !heroSw.classList.contains('is-flicking')) {
+          var c = Math.random() < .5 ? 'bulb-die-a' : 'bulb-die-b';
+          heroSw.classList.remove('bulb-die-a', 'bulb-die-b'); void heroSw.offsetWidth; heroSw.classList.add(c);
+          clearTimeout(dieEnd); dieEnd = setTimeout(function () { heroSw.classList.remove(c); }, 800);
+          if (soundOn && ac) flickerBuzz();
+        }
+        scheduleDie();
+      }, 5000 + Math.random() * 3000);
+    }
+    function lightOn(flick) {
+      lit = true; var first = !hasLit; hasLit = true; heroSw.classList.add('has-lit'); paint();
+      clearTimeout(flickT);
+      var snap = flick && !REDUCE ? 900 : 0;
+      if (snap) { heroSw.classList.remove('is-flicking'); void heroSw.offsetWidth; heroSw.classList.add('is-flicking'); flickT = setTimeout(function () { heroSw.classList.remove('is-flicking'); }, snap); }
+      if (first && !REDUCE) heroSw.classList.add('webs-fall'); // webs tear loose the moment the cord is pulled
+      setTimeout(scheduleDie, snap);
+    }
+    function lightOff() { lit = false; clearTimeout(flickT); clearTimeout(dieT); heroSw.classList.remove('is-flicking', 'bulb-die-a', 'bulb-die-b'); paint(); }
+    function toggle() {
+      pulls++;
+      switchSound(!lit);
+      // first pull only, scares on: a shriek 80ms after the click
+      if (once('tsec-scare-scream')) setTimeout(scream, 80);
+      if (lit) lightOff(); else lightOn(true);
+      if (pulls === 3) setTimeout(function () { scare('tsec-scare-switch'); }, 260);
+    }
+
+    /* the scream: /media/scream.mp3 if it exists, otherwise synthesised */
+    var screamBytes = null;
+    fetch('/media/scream.mp3').then(function (r) {
+      if (r.ok && /audio/.test(r.headers.get('content-type') || '')) return r.arrayBuffer();
+    }).then(function (b) { if (b) screamBytes = b; }).catch(function () {});
+    function screamSynth() {
+      var t = ac.currentTime + .01, sr = ac.sampleRate;
+      // reverb: a long decaying noise impulse
+      var ir = ac.createBuffer(2, sr * 2.6, sr);
+      for (var ch = 0; ch < 2; ch++) { var id = ir.getChannelData(ch); for (var i = 0; i < id.length; i++) id[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / id.length, 2.6); }
+      var verb = ac.createConvolver(); verb.buffer = ir;
+      var bus = ac.createGain(), dry = ac.createGain(), wet = ac.createGain(); dry.gain.value = .55; wet.gain.value = .75;
+      bus.connect(dry); bus.connect(verb); verb.connect(wet); dry.connect(ac.destination); wet.connect(ac.destination);
+      var env = ac.createGain(); env.connect(bus);
+      env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.5, t + .03); env.gain.setValueAtTime(.5, t + .55); env.gain.exponentialRampToValueAtTime(.001, t + 1.7);
+      // grit
+      var ws = ac.createWaveShaper(), curve = new Float32Array(1024); for (var k = 0; k < 1024; k++) { var x = k / 512 - 1; curve[k] = Math.tanh(x * 3); } ws.curve = curve;
+      var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1; bp.frequency.setValueAtTime(2400, t); bp.frequency.exponentialRampToValueAtTime(1100, t + 1.5);
+      ws.connect(bp); bp.connect(env);
+      // the voice: dissonant detuned saws, shrieking up then sweeping down, with a ragged vibrato
+      var vib = ac.createOscillator(), vibG = ac.createGain(); vib.frequency.value = 7.5; vibG.gain.value = 28; vib.connect(vibG); vib.start(t); vib.stop(t + 1.8);
+      [880, 932, 1245, 1318, 1760].forEach(function (f, i) {
+        var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.detune.value = (i % 2 ? 1 : -1) * (12 + i * 7);
+        o.frequency.setValueAtTime(f * .9, t); o.frequency.exponentialRampToValueAtTime(f * 1.18, t + .12); o.frequency.exponentialRampToValueAtTime(f * .5, t + 1.5);
+        vibG.connect(o.frequency); g.gain.value = .09; o.connect(g); g.connect(ws); o.start(t); o.stop(t + 1.8);
+      });
+      // breath: band-passed noise riding the shriek down
+      var nb = ac.createBuffer(1, sr * 1.7, sr), nd = nb.getChannelData(0); for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+      var ns = ac.createBufferSource(); ns.buffer = nb; var nf = ac.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 2;
+      nf.frequency.setValueAtTime(3200, t); nf.frequency.exponentialRampToValueAtTime(1200, t + 1.5);
+      var ng = ac.createGain(); ng.gain.value = .32; ns.connect(nf); nf.connect(ng); ng.connect(env); ns.start(t);
+    }
+    function scream() {
+      if (!ac) return;
+      if (!screamBytes) { screamSynth(); return; }
+      var bytes = screamBytes.slice(0);
+      ac.decodeAudioData(bytes, function (buf) {
+        var s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .9; s.buffer = buf; s.connect(g); g.connect(ac.destination); s.start();
+      }, screamSynth);
+    }
+
+    pull.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault(); // no text selection or page drag while pulling
+      suppress = false; drag = { id: e.pointerId, y0: e.clientY, max: 0 }; v = 0;
+      try { pull.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    pull.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = Math.max(0, e.clientY - drag.y0); drag.max = Math.max(drag.max, dy);
+      y = Math.min(110, Math.pow(dy, .9)); setY();
+    });
+    function release(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var moved = drag.max; drag = null;
+      if (moved > 6) { suppress = true; if (y > 34) toggle(); }
+      spring();
+    }
+    pull.addEventListener('pointerup', release);
+    pull.addEventListener('pointercancel', release);
+    /* a plain click, a tap or the keyboard: tug it once */
+    pull.addEventListener('click', function () {
+      if (suppress) { suppress = false; return; }
+      y = 0; v = REDUCE ? 0 : 800; if (!REDUCE) spring();
+      toggle();
+    });
+
+    function safety() { if (!hasLit && window.scrollY > 60) lightOn(true); }
+    if (REDUCE) lightOn(false);
+    else { window.addEventListener('scroll', safety, { passive: true }); safety(); }
+  })();
 
   /* ================= RECOVERED TERMINAL ================= */
   var NOTES = {}; ITEMS.forEach(function (it) { NOTES[it.id] = it.note; });
