@@ -489,7 +489,16 @@ html.intro-on .hero__title, html.intro-on .hero__bot { opacity: 0; translate: 0 
 @keyframes stamppulse { 50% { box-shadow: 0 0 26px rgba(127,214,228,.6); text-shadow: 0 0 14px rgba(255,255,255,.9); } }
 .file .stamp { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .file--new, .file--new .stamp, .hcd i, .hcd__u b.tick { animation: none !important; } }
-.newtag { position: static; display: inline-block; margin-bottom: 12px; }
+/* cards are just picture, file number and name now; the Open Innovation tag hangs off the card's top corner */
+.file { overflow: visible; }
+.file .art { clip-path: inset(0 round 4px 4px 0 0); }
+.file b { margin-bottom: 0; }
+.file--new h3 { color: var(--beam); }
+.newtag { position: absolute; top: -14px; right: -12px; z-index: 5; rotate: 5deg; padding: 7px 14px 7px 24px; border-radius: 3px; font-size: 11px; letter-spacing: .2em;
+  animation: tagswing 3.2s ease-in-out infinite; transform-origin: 90% 0; }
+.newtag::before { content: ""; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #05232b; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
+@keyframes tagswing { 0%, 100% { rotate: 5deg; box-shadow: 0 0 18px rgba(127,214,228,.55); } 50% { rotate: 2deg; box-shadow: 0 0 30px rgba(127,214,228,.85); } }
+@media (prefers-reduced-motion: reduce) { .newtag { animation: none; } }
 
 /* ---------- the countdown on phones ---------- */
 @media (max-aspect-ratio: 6/5) { .hcd { margin-top: 22px; } }
