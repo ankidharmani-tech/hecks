@@ -3,65 +3,299 @@
   var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FINE = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  /* ================= EVENT DATA (edit here) ================= */
-  var EVENT = {
-    regOpen:  new Date('2027-01-01T00:00:00+05:30'),
-    regClose: new Date('2027-01-20T23:59:59+05:30'),
-    interviewsBy: new Date('2027-01-26T23:59:59+05:30'),
-    day1: new Date('2027-02-03T09:00:00+05:30'),
-    day2End: new Date('2027-02-04T23:59:59+05:30'),
-    unstopUrl: '' /* paste the Unstop link here when it is live */
+  /* ================= EVENT STATE (driven by data/state.json) =================
+     The admin panel writes one JSON file, data/state.json. The site reads it on load and again every minute,
+     and everything below follows from its "stage": the status line, the countdown, the buttons, the timeline,
+     the register section and the teams section. See README.md, "Stages and the admin panel". */
+  var CONFIG = {
+    stateUrl: 'data/state.json',  // where the admin panel publishes the state (same origin, or any URL with CORS)
+    pollSeconds: 60,              // how often an open page re-reads it
+    previewPanel: true            // the stage switcher in the corner; set false before launch (or open with ?preview)
   };
+  var LEADS = { web: 'Web & App', ai: 'AI & ML', oi: 'Open Innovation' };
+  /* Built-in defaults: used when data/state.json is missing or leaves a field out. */
+  var DEFAULTS = {
+    stage: 'auto',
+    registerUrl: '',
+    dates: {
+      registrationsOpen: '2027-01-01T00:00:00+05:30',
+      registrationsClose: '2027-01-20T23:59:59+05:30',
+      shortlistOut: null,
+      interviewsEnd: '2027-01-26T23:59:59+05:30',
+      eventStart: '2027-02-03T09:00:00+05:30',
+      hackingEnd: '2027-02-04T09:00:00+05:30',
+      verdict: '2027-02-04T23:59:59+05:30'
+    },
+    teams: { shortlist: [], selected: [], finalists: [], winners: [] }
+  };
+  /* The stages, in order. "to" names the date the countdown runs to; "@register" means the Unstop link. */
+  var STAGES = [
+    { key: 'coming-soon', name: 'Coming soon', status: 'Registrations opening soon', label: 'Registrations open in', short: 'Registrations in', to: 'registrationsOpen',
+      cta: ['Step into the light', '#register'], nav: ['Register', '#register'] },
+    { key: 'registrations-open', name: 'Registrations open', status: 'Registrations open', label: 'Registrations close in', short: 'Closes in', to: 'registrationsClose',
+      cta: ['Register now', '@register'], nav: ['Register', '@register'] },
+    { key: 'screening', name: 'Screening', status: 'Registrations closed · Screening', label: 'Shortlist out in', soon: 'The shortlist goes up soon', short: 'Shortlist', to: 'shortlistOut',
+      cta: ['Read the log', '#timeline'], nav: ['Status', '#timeline'] },
+    { key: 'shortlisted', name: 'Shortlist out', status: 'Shortlist out · Interviews on', label: 'Interviews end in', short: 'Interviews end', to: 'interviewsEnd',
+      cta: ['See the shortlist', '#teams'], nav: ['Shortlist', '#teams'], teams: 'shortlist' },
+    { key: 'selected', name: 'Final teams', status: 'Final teams announced', label: 'The lamps come on in', short: 'Lamps on in', to: 'eventStart',
+      cta: ['See who made it', '#teams'], nav: ['Teams', '#teams'], teams: 'selected' },
+    { key: 'live', name: 'Live', status: 'Live now', label: 'Hacking ends in', short: 'Ends in', to: 'hackingEnd', live: true,
+      cta: ['See who is inside', '#teams'], nav: ['Teams', '#teams'], teams: 'selected' },
+    { key: 'finals', name: 'Final round', status: 'Final round in progress', label: 'Verdict in', short: 'Verdict in', to: 'verdict', live: true,
+      cta: ['See the finalists', '#teams'], nav: ['Finalists', '#teams'], teams: 'finalists' },
+    { key: 'verdict', name: 'Verdict', status: 'Case closed', label: 'Case closed. See you next year.', short: 'Case closed', to: null,
+      cta: ['See the verdict', '#teams'], nav: ['Verdict', '#teams'], teams: 'winners' }
+  ];
+  function stageIndex(k) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].key === k) return i; return -1; }
   var TL = [
-    { t: '1 Jan 2027', at: EVENT.regOpen, h: 'Registrations open', d: 'Sign up on Unstop or on this website.' },
-    { t: '20 Jan 2027', at: EVENT.regClose, h: 'Registrations close', d: 'The visitor book is sealed at midnight.' },
-    { t: 'By 26 Jan', at: EVENT.interviewsBy, h: 'Interviews', d: 'Every registered team gets questioned. Shortlisting wraps up.' },
-    { t: '3 Feb 2027', at: EVENT.day1, h: 'The lamps come on', d: 'Teams take their seats. Twenty-four hours on the clock.' },
-    { t: '4 Feb 2027', at: EVENT.day2End, h: 'Final round & verdict', d: 'Top five teams per lead face the final round. One winner and one runner-up per lead.' }
+    { t: '1 Jan 2027', stage: 'registrations-open', h: 'Registrations open', d: 'Sign up on Unstop or on this website.' },
+    { t: '20 Jan 2027', stage: 'screening', h: 'Registrations close', d: 'The visitor book is sealed at midnight.' },
+    { t: 'After 20 Jan', stage: 'shortlisted', h: 'The shortlist', d: 'Teams called in for interviews are posted on this page.' },
+    { t: 'By 26 Jan', stage: 'selected', h: 'Interviews and final teams', d: 'Every shortlisted team is questioned. The final list goes up here.' },
+    { t: '3 Feb 2027', stage: 'live', h: 'The lamps come on', d: 'Teams take their seats. Twenty-four hours on the clock.' },
+    { t: '4 Feb 2027', stage: 'finals', h: 'Final round', d: 'Top five teams per lead face the panel.' },
+    { t: '4 Feb 2027', stage: 'verdict', h: 'The verdict', d: 'One winner and one runner-up per lead.' }
   ];
   var QA = [
     { q: 'When and where is it?', a: '3 and 4 February 2027. Twenty-four hours straight at TSEC, Bandra.' },
     { q: 'When do registrations open?', a: 'On 1 January 2027, on Unstop and on this website. They close on 20 January.' },
     { q: 'What can we build?', a: 'Three leads: Web & App, AI & ML (datasets provided for every problem statement) and Open Innovation, new this year, with details coming soon.' },
-    { q: 'How are teams selected?', a: 'Registered teams are shortlisted through interviews, completed by 26 January.' },
+    { q: 'How are teams selected?', a: 'Registered teams are shortlisted, then interviewed. The final list goes up on this page by 26 January.' },
     { q: 'Will there be mentors?', a: 'Yes. Ten mentors walk the corridors through the night.' },
     { q: 'How many teams win?', a: 'One winner and one runner-up in each of the three leads. The top five teams per lead reach the final round.' },
     { q: 'Is anyone else in the room with us?', a: 'They have been watching since you opened this page.', scare: true }
   ];
+
+  /* ---------- state: defaults, then data/state.json, then ?stage= or the preview switcher ---------- */
+  var STATE = merge(DEFAULTS, {}), loaded = false, previewKey = null, useSample = false;
+  try { previewKey = sessionStorage.getItem('tsh-stage'); } catch (e) {}
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('stage') && stageIndex(qs.get('stage')) >= 0) previewKey = qs.get('stage');
+  function merge(a, b) {
+    var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; });
+    Object.keys(b || {}).forEach(function (k) {
+      if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) o[k] = merge(a[k], b[k]);
+      else if (b[k] !== undefined) o[k] = b[k];
+    });
+    return o;
+  }
+  function D(k) { var v = STATE.dates && STATE.dates[k]; return v ? new Date(v) : null; }
+  function list(k) { var t = STATE.teams || {}; return Array.isArray(t[k]) ? t[k] : []; }
+  /* "auto": work the stage out from the dates and from which team lists have been filled in */
+  function autoStage(now) {
+    if (D('registrationsOpen') && now < D('registrationsOpen')) return 'coming-soon';
+    if (D('registrationsClose') && now <= D('registrationsClose')) return 'registrations-open';
+    if (!list('shortlist').length) return 'screening';
+    if (!list('selected').length) return 'shortlisted';
+    if (D('eventStart') && now < D('eventStart')) return 'selected';
+    if (D('hackingEnd') && now < D('hackingEnd')) return 'live';
+    if (!list('winners').length) return 'finals';
+    return 'verdict';
+  }
+  function currentKey() {
+    if (previewKey) return previewKey;
+    var k = STATE.stage; return stageIndex(k) >= 0 ? k : autoStage(new Date());
+  }
+
+  /* ---------- countdown ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var cdEls = document.querySelectorAll('[data-cd]'), cdLabels = document.querySelectorAll('[data-cd-label]'), cdShort = document.querySelectorAll('[data-cd-short]');
+  var ST = STAGES[0];
+  function tickCd() {
+    var now = new Date(), to = ST.to ? D(ST.to) : null, closed = !ST.to, txt = '--:--:--:--', sh = ST.short, lab = ST.label, parts = ['--', '--', '--', '--'];
+    if (to) {
+      var s = Math.max(0, Math.floor((to - now) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); s = s % 60;
+      txt = pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s); parts = txt.split(':'); sh = ST.short;
+    } else if (!closed) { lab = ST.soon || ST.label; }
+    if (closed) txt = 'Case closed';
+    cdEls.forEach(function (e) { e.textContent = txt; });
+    ['d', 'h', 'm', 's'].forEach(function (k, i) { var el = document.querySelector('[data-cd-u="' + k + '"]'); if (el && el.textContent !== parts[i]) { el.textContent = parts[i]; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } });
+    cdShort.forEach(function (e) { e.textContent = sh; });
+    cdLabels.forEach(function (e) { e.textContent = e.closest('.spec') ? (closed ? 'Status' : sh) : lab; });
+    document.querySelectorAll('.hcd').forEach(function (h) { h.classList.toggle('is-closed', closed); });
+  }
+  setInterval(tickCd, 1000);
+
+  /* ---------- buttons, status, register section ---------- */
+  function linkFor(h) { return h === '@register' ? (STATE.registerUrl || '#register') : h; }
+  function setLink(el, label, href) {
+    if (!el) return; el.textContent = label; el.href = href;
+    if (/^https?:/.test(href)) { el.target = '_blank'; el.rel = 'noopener'; } else { el.removeAttribute('target'); el.removeAttribute('rel'); }
+  }
+  var REG = {
+    'coming-soon': { lede: 'Registrations open on 1 January and close on 20 January. Teams are shortlisted through interviews by 26 January.', btn: ['Opens 1 January', null] },
+    'registrations-open': { lede: 'Registrations are open until 20 January. Teams are shortlisted through interviews by 26 January.', btn: ['Register on Unstop', '@register'] },
+    'screening': { lede: 'Registrations are closed. Every team is being screened, and the shortlist goes up on this page.', btn: ['Registrations closed', null] },
+    'shortlisted': { lede: 'Registrations are closed. The shortlist is out and interviews run until 26 January.', btn: ['See the shortlist', '#teams'] },
+    'selected': { lede: 'The final teams are in. Everyone else, we will see you next year.', btn: ['See who made it', '#teams'] },
+    'live': { lede: 'The night is under way. Twenty-four hours, under watch.', btn: ['See who is inside', '#teams'] },
+    'finals': { lede: 'The final round is on. Five teams per lead face the panel.', btn: ['See the finalists', '#teams'] },
+    'verdict': { lede: 'Case closed. Thank you to every team that stepped into the light.', btn: ['See the verdict', '#teams'] }
+  };
+  function applyStage() {
+    var key = currentKey(), i = stageIndex(key); ST = STAGES[i];
+    document.documentElement.setAttribute('data-stage', key);
+    document.querySelectorAll('[data-status]').forEach(function (e) { e.textContent = ST.status; });
+    document.querySelectorAll('.hstatus').forEach(function (e) { e.classList.toggle('is-live', !!ST.live); e.classList.toggle('is-closed', !ST.to); });
+    setLink(document.getElementById('herocta'), ST.cta[0], linkFor(ST.cta[1]));
+    setLink(document.getElementById('mbarcta'), ST.cta[0], linkFor(ST.cta[1]));
+    setLink(document.getElementById('navcta'), ST.nav[0], linkFor(ST.nav[1]));
+    var r = REG[key], reg = document.getElementById('regbtn'), lede = document.getElementById('reg-lede');
+    if (lede) lede.textContent = r.lede;
+    if (reg) {
+      var href = r.btn[1] ? linkFor(r.btn[1]) : null, label = r.btn[0];
+      if (r.btn[1] === '@register' && !STATE.registerUrl) { href = null; label = 'Link going up soon'; }
+      setLink(reg, label, href || '#register');
+      if (href) reg.removeAttribute('aria-disabled'); else reg.setAttribute('aria-disabled', 'true');
+    }
+    var tl = document.querySelector('[data-teams-link]'); if (tl) { tl.hidden = !ST.teams; tl.textContent = ST.nav[0]; }
+    renderTeams(); renderTL(); tickCd(); paintSwitcher();
+  }
+  var regBtn = document.getElementById('regbtn');
+  if (regBtn) regBtn.addEventListener('click', function (e) { if (regBtn.getAttribute('aria-disabled') === 'true') e.preventDefault(); });
+
+  /* ---------- the teams section ---------- */
+  var TEAMS_COPY = {
+    shortlist: { eyebrow: 'Case file 027 · Shortlist', title: 'Called in for <em>questioning</em>', body: 'These teams made the shortlist. Interviews run until 26 January. If your team is here, your slot is in your inbox.', search: true },
+    selected: { eyebrow: 'Case file 027 · Final teams', title: 'Cleared for <em>the night</em>', body: 'These teams take their seats on 3 February. Twenty-four hours, under watch.', search: true },
+    live: { eyebrow: 'Case file 027 · In the building', title: 'Inside <em>the building</em>', body: 'The doors are locked and the lamps are on. These are the teams building through the night.', search: true },
+    finalists: { eyebrow: 'Case file 027 · Final round', title: 'The final <em>round</em>', body: 'Five teams per lead face the panel. One winner and one runner-up each.' },
+    winners: { eyebrow: 'Case file 027 · Verdict', title: 'The <em>verdict</em>', body: 'Case closed. One winner and one runner-up in each lead.' }
+  };
+  var tFilter = 'all', tQuery = '';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function teamsFor(kind) { var real = list(kind); if (real.length || !useSample || !previewKey) return { rows: real, sample: false }; return { rows: SAMPLE[kind] || [], sample: true }; }
+  function tag(t, n, extra) {
+    return '<article class="ttag"><span class="ttag__no">Nº ' + esc(t.id || pad3(n)) + '</span><b class="ttag__name">' + esc(t.name) + '</b>' +
+      (t.college ? '<span class="ttag__col">' + esc(t.college) + '</span>' : '') +
+      '<span class="ttag__foot"><span class="lchip lchip--' + esc(t.lead) + '">' + esc(LEADS[t.lead] || t.lead || '') + '</span>' + (extra || '') + '</span></article>';
+  }
+  function pad3(n) { return ('00' + n).slice(-3); }
+  function renderTeams() {
+    var sec = document.getElementById('teams'); if (!sec) return;
+    if (!ST.teams) { sec.hidden = true; return; }
+    sec.hidden = false;
+    var kind = ST.teams, copyKey = ST.key === 'live' ? 'live' : kind, c = TEAMS_COPY[copyKey], data = teamsFor(kind), rows = data.rows;
+    document.getElementById('teams-eyebrow').textContent = c.eyebrow;
+    document.getElementById('teams-title').innerHTML = c.title;
+    document.getElementById('teams-body').textContent = c.body;
+    sec.classList.toggle('is-sample', data.sample);
+    var bar = document.getElementById('teams-bar'), board = document.getElementById('teams-board'), meta = document.getElementById('teams-meta');
+    bar.hidden = !c.search || !rows.length;
+    if (!rows.length) { meta.textContent = ''; board.innerHTML = '<div class="tempty"><span class="peek" data-peek>' + PEEK + '</span><b>The list goes up soon.</b><span>Keep this page open. It updates by itself.</span></div>'; return; }
+    if (kind === 'shortlist' || kind === 'selected') {
+      var counts = { all: rows.length }; rows.forEach(function (t) { counts[t.lead] = (counts[t.lead] || 0) + 1; });
+      document.getElementById('teams-chips').innerHTML = ['all', 'web', 'ai', 'oi'].map(function (k) {
+        return '<button type="button" class="tchip' + (tFilter === k ? ' is-on' : '') + '" data-f="' + k + '" aria-pressed="' + (tFilter === k) + '">' + (k === 'all' ? 'All' : LEADS[k]) + '<i>' + (counts[k] || 0) + '</i></button>';
+      }).join('');
+      var q = tQuery.trim().toLowerCase(), shown = rows.filter(function (t) {
+        if (tFilter !== 'all' && t.lead !== tFilter) return false;
+        if (!q) return true;
+        return [t.name, t.college, t.id].concat(t.members || []).join(' ').toLowerCase().indexOf(q) >= 0;
+      });
+      meta.textContent = shown.length === rows.length ? rows.length + (kind === 'shortlist' ? ' teams shortlisted' : ' teams selected') : 'Showing ' + shown.length + ' of ' + rows.length + ' teams';
+      board.className = 'teams__board teams__board--grid';
+      board.innerHTML = shown.length ? shown.map(function (t) {
+        var n = rows.indexOf(t) + 1, extra = '';
+        if (kind === 'shortlist' && t.slot) extra = '<span class="ttag__slot">Interview · ' + esc(t.slot) + '</span>';
+        if (kind === 'selected' && t.table) extra = '<span class="ttag__slot">Table ' + esc(t.table) + '</span>';
+        return tag(t, n, extra);
+      }).join('') : '<div class="tempty tempty--sm"><b>No team by that name.</b><span>Check the spelling, or try the lead filter.</span></div>';
+      return;
+    }
+    if (kind === 'finalists') {
+      meta.textContent = rows.length + ' teams in the final round';
+      board.className = 'teams__board teams__board--cols';
+      board.innerHTML = ['web', 'ai', 'oi'].map(function (k) {
+        var r = rows.filter(function (t) { return t.lead === k; });
+        return '<div class="tcol"><h3><span class="lchip lchip--' + k + '">' + LEADS[k] + '</span><i>' + r.length + '</i></h3><ol>' +
+          r.map(function (t) { return '<li><b>' + esc(t.name) + '</b>' + (t.college ? '<span>' + esc(t.college) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>';
+      }).join('');
+      return;
+    }
+    // winners
+    meta.textContent = '';
+    board.className = 'teams__board teams__board--verdict';
+    var fin = teamsFor('finalists').rows;
+    board.innerHTML = ['web', 'ai', 'oi'].map(function (k) {
+      var w = rows.filter(function (t) { return t.lead === k; }).sort(function (a, b) { return (a.place || 9) - (b.place || 9); });
+      var others = fin.filter(function (t) { return t.lead === k && !w.some(function (x) { return x.name === t.name; }); });
+      return '<div class="vcase"><p class="vcase__lead"><span class="lchip lchip--' + k + '">' + LEADS[k] + '</span></p>' +
+        w.map(function (t) {
+          var win = t.place === 1;
+          return '<div class="vrow' + (win ? ' vrow--win' : '') + '"><span class="vstamp">' + (win ? 'Winner' : 'Runner-up') + '</span><b>' + esc(t.name) + '</b>' +
+            (t.project ? '<span class="vproj">' + esc(t.project) + '</span>' : '') + (t.college ? '<span class="vcol">' + esc(t.college) + '</span>' : '') + '</div>';
+        }).join('') +
+        (others.length ? '<p class="vfin">Also in the final: ' + others.map(function (t) { return esc(t.name); }).join(', ') + '</p>' : '') + '</div>';
+    }).join('');
+  }
+  (function () {
+    var chips = document.getElementById('teams-chips'), q = document.getElementById('teams-q');
+    if (chips) chips.addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; tFilter = b.getAttribute('data-f'); renderTeams(); });
+    if (q) q.addEventListener('input', function () { tQuery = q.value; renderTeams(); });
+  })();
+
+  /* ---------- sample teams: only for previewing a stage before the real lists exist ---------- */
+  var SAMPLE = (function () {
+    var A = ['Null', 'Dead', 'Silent', 'Hollow', 'Midnight', 'Phantom', 'Broken', 'Cursed', 'Lost', 'Static', 'Grey', 'Last', 'Hidden', 'Cold', 'Crimson', 'Third'];
+    var B = ['Pointers', 'Code Society', 'Signal', 'Lantern', 'Process', 'Thread', 'Kernel', 'Stack', 'Witness', 'Protocol', 'Loop', 'Shift', 'Echo', 'Handshake', 'Daemon', 'Commit'];
+    var C = ['TSEC', 'VJTI', 'SPIT', 'DJ Sanghvi', 'KJ Somaiya', 'Fr. CRCE', 'Thakur', 'VESIT', 'Sardar Patel', 'Xavier\'s'];
+    var leads = ['web', 'ai', 'oi'], used = {}, out = [], seed = 7;
+    function rnd(n) { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); }
+    while (out.length < 42) {
+      var name = A[rnd(A.length)] + ' ' + B[rnd(B.length)]; if (used[name]) continue; used[name] = 1;
+      var day = 22 + rnd(5), hr = 10 + rnd(8), mn = rnd(2) ? '30' : '00';
+      out.push({ id: pad3(out.length + 1), name: name, lead: leads[out.length % 3], college: C[rnd(C.length)], slot: day + ' Jan, ' + (hr > 12 ? hr - 12 : hr) + ':' + mn + (hr >= 12 ? ' PM' : ' AM') });
+    }
+    var selected = out.filter(function (t, i) { return i % 7 !== 3 && i % 5 !== 1; }).map(function (t, i) { return { id: t.id, name: t.name, lead: t.lead, college: t.college, table: String(i + 1) }; });
+    var finalists = []; leads.forEach(function (k) { selected.filter(function (t) { return t.lead === k; }).slice(0, 5).forEach(function (t) { finalists.push(t); }); });
+    var winners = []; leads.forEach(function (k) { var f = finalists.filter(function (t) { return t.lead === k; });
+      winners.push({ lead: k, place: 1, name: f[0].name, college: f[0].college, project: 'Project title goes here' });
+      winners.push({ lead: k, place: 2, name: f[1].name, college: f[1].college, project: 'Project title goes here' }); });
+    return { shortlist: out, selected: selected, finalists: finalists, winners: winners };
+  })();
+
+  /* ---------- the preview switcher (for the team; turn off with CONFIG.previewPanel) ---------- */
+  var box = null;
+  function paintSwitcher() {
+    if (!box) return;
+    var cur = currentKey();
+    box.querySelectorAll('[data-k]').forEach(function (b) { var on = b.getAttribute('data-k') === cur; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    var live = box.querySelector('.sbox__live'); live.classList.toggle('is-on', !previewKey);
+    box.querySelector('.sbox__src').textContent = previewKey ? 'Previewing. Visitors still see: ' + (STATE.stage === 'auto' || stageIndex(STATE.stage) < 0 ? 'auto (' + autoStage(new Date()) + ')' : STATE.stage) : (loaded ? 'Live state from ' + CONFIG.stateUrl : 'Built-in defaults (state file not found)');
+    box.querySelector('.sbox__sample input').checked = useSample;
+  }
+  if (CONFIG.previewPanel || qs.has('preview')) {
+    box = document.createElement('div'); box.className = 'sbox'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Stage preview');
+    box.innerHTML = '<button type="button" class="sbox__toggle" aria-expanded="true"><span>Stage preview</span><i aria-hidden="true">–</i></button>' +
+      '<div class="sbox__body"><div class="sbox__list">' + STAGES.map(function (s, i) { return '<button type="button" data-k="' + s.key + '"><em>' + (i + 1) + '</em>' + s.name + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="sbox__live">Back to live state</button>' +
+      '<label class="sbox__sample"><input type="checkbox"> Fill empty lists with sample teams</label><p class="sbox__src"></p></div>';
+    document.body.appendChild(box);
+    useSample = true;
+    if (window.innerWidth < 760) { box.classList.add('is-min'); box.querySelector('.sbox__toggle').setAttribute('aria-expanded', 'false'); box.querySelector('.sbox__toggle i').textContent = '+'; }
+    box.querySelector('.sbox__toggle').addEventListener('click', function () { var c = box.classList.toggle('is-min'); this.setAttribute('aria-expanded', String(!c)); this.querySelector('i').textContent = c ? '+' : '–'; });
+    box.querySelectorAll('[data-k]').forEach(function (b) { b.addEventListener('click', function () { previewKey = b.getAttribute('data-k'); try { sessionStorage.setItem('tsh-stage', previewKey); } catch (e) {} tFilter = 'all'; applyStage(); }); });
+    box.querySelector('.sbox__live').addEventListener('click', function () { previewKey = null; try { sessionStorage.removeItem('tsh-stage'); } catch (e) {} applyStage(); });
+    box.querySelector('.sbox__sample input').addEventListener('change', function () { useSample = this.checked; renderTeams(); });
+  } else previewKey = qs.get('stage') && stageIndex(qs.get('stage')) >= 0 ? qs.get('stage') : null;
+
+  /* ---------- load the state, then keep it fresh ---------- */
+  function loadState() {
+    if (!window.fetch) return;
+    fetch(CONFIG.stateUrl + (CONFIG.stateUrl.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { var before = JSON.stringify(STATE); STATE = merge(DEFAULTS, j); loaded = true; if (JSON.stringify(STATE) !== before || !applied) { applied = true; applyStage(); } else paintSwitcher(); })
+      .catch(function () { if (!applied) { applied = true; applyStage(); } });
+  }
+  var applied = false;
 
   /* ================= THE EYES ================= */
   var EYE_L = 'M5 34 L7 38 L16 48 L35 63 L44 67 L65 72 L80 73 L89 75 L135 76 L125 65 L99 46 L82 38 L65 34 L45 33 L44 32Z';
   var EYE_R = 'M308 5 L297 6 L274 11 L252 18 L236 25 L220 36 L208 48 L191 70 L191 72 L192 71 L198 71 L204 69 L219 67 L238 62 L265 52 L279 45 L288 37 L295 28Z';
   var PEEK = '<svg viewBox="-6 -6 326 94" aria-hidden="true"><g class="trk" data-m="16"><g class="pair"><path d="' + EYE_L + '"/><path d="' + EYE_R + '"/></g></g></svg>';
   document.querySelectorAll('[data-peek]').forEach(function (el) { el.innerHTML = PEEK; });
-
-  /* ================= COUNTDOWN ================= */
-  function phase(now) {
-    if (now < EVENT.regOpen) return { to: EVENT.regOpen, label: 'Registrations open in', short: 'Registrations in' };
-    if (now <= EVENT.regClose) return { to: EVENT.regClose, label: 'Registrations close in', short: 'Closes in' };
-    if (now < EVENT.day1) return { to: EVENT.day1, label: 'The lamps come on in', short: 'Lamps on in' };
-    if (now <= EVENT.day2End) return { to: EVENT.day2End, label: 'The night ends in', short: 'Ends in' };
-    return { to: null, label: 'Case closed', short: 'Case closed' };
-  }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  var cdEls = document.querySelectorAll('[data-cd]'), cdLabels = document.querySelectorAll('[data-cd-label]'), cdShort = document.querySelectorAll('[data-cd-short]');
-  function tickCd() {
-    var now = new Date(), p = phase(now), txt = 'See you next year', sh = 'Closed';
-    if (p.to) { var s = Math.max(0, Math.floor((p.to - now) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); s = s % 60;
-      txt = pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s); sh = d + 'd ' + pad(h) + 'h ' + pad(m) + 'm'; }
-    cdEls.forEach(function (e) { e.textContent = txt; });
-    var parts = p.to ? txt.split(':') : ['00', '00', '00', '00'];
-    ['d', 'h', 'm', 's'].forEach(function (k, i) { var el = document.querySelector('[data-cd-u="' + k + '"]'); if (el && el.textContent !== parts[i]) { el.textContent = parts[i]; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } });
-    cdShort.forEach(function (e) { e.textContent = sh; });
-    cdLabels.forEach(function (e) { e.textContent = e.closest('.spec') ? p.short : p.label; });
-  }
-  tickCd(); setInterval(tickCd, 1000);
-
-  /* register button state */
-  var reg = document.getElementById('regbtn'), nowR = new Date();
-  if (EVENT.unstopUrl && nowR >= EVENT.regOpen && nowR <= EVENT.regClose) { reg.href = EVENT.unstopUrl; reg.target = '_blank'; reg.rel = 'noopener'; reg.removeAttribute('aria-disabled'); reg.textContent = 'Register on Unstop'; }
-  else if (nowR > EVENT.regClose) { reg.textContent = 'Registrations closed'; }
-  reg.addEventListener('click', function (e) { if (reg.getAttribute('aria-disabled') === 'true') e.preventDefault(); });
 
   /* ================= NAV + PHONE BAR ================= */
   var nav = document.getElementById('nav'), mbar = document.getElementById('mbar'), hero = document.getElementById('top');
@@ -193,17 +427,26 @@
     else { on = true; requestAnimationFrame(draw); }
   })();
 
-  /* ================= TIMELINE: entries light up as you reach them ================= */
-  var tl = document.getElementById('tl'), nowT = new Date(), nextSet = false;
-  TL.forEach(function (e) {
-    var st, cls; if (nowT > e.at) { st = 'Logged'; cls = 'st--done'; } else if (!nextSet) { st = 'Next'; cls = 'st--next'; nextSet = true; } else { st = 'Pending'; cls = 'st--wait'; }
-    var li = document.createElement('li'); li.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="d">' + e.t + '</span><span class="w"><b>' + e.h + '</b><span>' + e.d + '</span></span><span class="st ' + cls + '">' + st + '</span>'; tl.appendChild(li);
-  });
-  var lis = [].slice.call(tl.children);
-  if (IO && !REDUCE) {
-    var lio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var i = lis.indexOf(e.target); setTimeout(function () { e.target.classList.add('is-lit'); }, 120 * (i % 3)); lio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
+  /* ================= TIMELINE: follows the stage; entries light up as you reach them ================= */
+  var tlEl = document.getElementById('tl'), tlSeen = false, lio = null;
+  function renderTL() {
+    if (!tlEl) return;
+    var cur = stageIndex(ST.key), nextSet = false;
+    tlEl.innerHTML = '';
+    TL.forEach(function (e) {
+      var si = stageIndex(e.stage), st, cls;
+      if (si < cur || (si === cur && ST.key === 'verdict')) { st = 'Logged'; cls = 'st--done'; }
+      else if (si === cur) { st = ST.live ? 'Live' : 'Now'; cls = 'st--next'; nextSet = true; }
+      else if (!nextSet) { st = 'Next'; cls = 'st--next'; nextSet = true; }
+      else { st = 'Pending'; cls = 'st--wait'; }
+      var li = document.createElement('li'); li.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="d">' + e.t + '</span><span class="w"><b>' + e.h + '</b><span>' + e.d + '</span></span><span class="st ' + cls + '">' + st + '</span>'; tlEl.appendChild(li);
+    });
+    var lis = [].slice.call(tlEl.children);
+    if (tlSeen || !IO || REDUCE) { lis.forEach(function (li) { li.classList.add('is-lit'); }); return; }
+    if (lio) lio.disconnect();
+    lio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { tlSeen = true; var i = lis.indexOf(e.target); setTimeout(function () { e.target.classList.add('is-lit'); }, 120 * (i % 3)); lio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
     lis.forEach(function (li) { lio.observe(li); });
-  } else lis.forEach(function (li) { li.classList.add('is-lit'); });
+  }
 
   /* ================= QUESTIONS ================= */
   var qaBox = document.getElementById('qa'), jump = document.getElementById('jump');
@@ -356,4 +599,7 @@
     clearTimeout(evTimer);
     if (soundOn) evTimer = setTimeout(roomEvent, 2500);
   });
+  /* ================= BOOT: show the built-in state at once, then the published one ================= */
+  applyStage(); applied = true;
+  loadState(); setInterval(loadState, CONFIG.pollSeconds * 1000);
 })();
