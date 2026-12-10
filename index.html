@@ -28,6 +28,7 @@
     </nav>
     <div class="nav__r">
       <button class="sound" id="sound" type="button" aria-pressed="false" title="Room tone"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Sound off</span></button>
+      <button class="sound scares" id="scares" type="button" aria-pressed="true" aria-label="Scares" title="Jump scares"><span class="sdot" aria-hidden="true"></span><span class="lbl">Scares on</span></button>
       <a class="btn btn--glass btn--sm" href="#register">Register</a>
     </div>
   </div>
@@ -42,7 +43,7 @@
     <svg viewBox="0 0 1280 720" preserveAspectRatio="none">
       <defs>
         <filter id="eglow" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feGaussianBlur in="SourceGraphic" stdDeviation="20" result="b2"/><feMerge><feMergeNode in="b2"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <radialGradient id="lg"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#bff6fb" stop-opacity=".5"/><stop offset="1" stop-color="#bff6fb" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lg"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#d5e4e5" stop-opacity=".5"/><stop offset="1" stop-color="#d5e4e5" stop-opacity="0"/></radialGradient>
       </defs>
       <circle class="lampglow" cx="66" cy="229" r="90" fill="url(#lg)"/>
       <circle class="lampglow" cx="1202" cy="131" r="90" fill="url(#lg)" style="animation-delay:-3.7s"/>
@@ -98,8 +99,8 @@
         <svg class="shade" viewBox="0 0 150 96">
           <defs>
             <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#070b14"/><stop offset=".16" stop-color="#1d2a42"/><stop offset=".3" stop-color="#7d93b5"/><stop offset=".38" stop-color="#2a3a58"/><stop offset=".62" stop-color="#121b2e"/><stop offset=".84" stop-color="#3a4b68"/><stop offset="1" stop-color="#080c16"/></linearGradient>
-            <linearGradient id="metalv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#bff6fb" stop-opacity=".22"/></linearGradient>
-            <radialGradient id="inner" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#d9fbff"/><stop offset=".75" stop-color="#6fb9c9"/><stop offset="1" stop-color="#2b5566"/></radialGradient>
+            <linearGradient id="metalv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#d5e4e5" stop-opacity=".22"/></linearGradient>
+            <radialGradient id="inner" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e7f0f1"/><stop offset=".75" stop-color="#8fa4a9"/><stop offset="1" stop-color="#404c51"/></radialGradient>
             <filter id="bulbglow" x="-100%" y="-200%" width="300%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
           </defs>
           <rect x="68" y="0" width="14" height="12" rx="2.5" fill="url(#metal)"/>
@@ -107,9 +108,9 @@
           <path d="M62 11 H88 L92 22 H58 Z" fill="url(#metal)"/>
           <path d="M58 21 H92 Q100 24 104 34 L144 74 Q75 90 6 74 L46 34 Q50 24 58 21 Z" fill="url(#metal)"/>
           <path d="M58 21 H92 Q100 24 104 34 L144 74 Q75 90 6 74 L46 34 Q50 24 58 21 Z" fill="url(#metalv)"/>
-          <path d="M50 30 Q53 25 60 23 L30 66 Q24 68 20 70 Z" fill="#cfe3f5" opacity=".22"/>
+          <path d="M50 30 Q53 25 60 23 L30 66 Q24 68 20 70 Z" fill="#dde2e7" opacity=".22"/>
           <ellipse cx="75" cy="76" rx="69" ry="11" fill="url(#inner)"/>
-          <ellipse cx="75" cy="76" rx="69" ry="11" fill="none" stroke="#e8f8ff" stroke-opacity=".7" stroke-width="1.2"/>
+          <ellipse cx="75" cy="76" rx="69" ry="11" fill="none" stroke="#f0f5f7" stroke-opacity=".7" stroke-width="1.2"/>
           <ellipse cx="75" cy="79" rx="22" ry="9" fill="#fff" filter="url(#bulbglow)"/>
           <ellipse cx="75" cy="78" rx="13" ry="6" fill="#fff"/>
         </svg>
@@ -229,6 +230,7 @@
 
 <div class="mbar" id="mbar"><a class="btn btn--light" href="#register">Step into the light</a><a class="btn btn--glass" href="#sponsor">Sponsor</a></div>
 <div class="jump" id="jump" hidden aria-hidden="true"><span class="peek" data-peek></span></div>
+<div class="peek peek--lurk" id="lurk" aria-hidden="true"></div>
 
 <!-- ROOM FILE -->
 <div class="page" id="roompage" hidden role="dialog" aria-modal="true" aria-labelledby="room-name">

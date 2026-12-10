@@ -52,6 +52,24 @@
   var EYE_R = 'M308 5 L297 6 L274 11 L252 18 L236 25 L220 36 L208 48 L191 70 L191 72 L192 71 L198 71 L204 69 L219 67 L238 62 L265 52 L279 45 L288 37 L295 28Z';
   var PEEK = '<svg viewBox="-6 -6 326 94" aria-hidden="true"><g class="trk" data-m="16"><g class="pair"><path d="' + EYE_L + '"/><path d="' + EYE_R + '"/></g></g></svg>';
   document.querySelectorAll('[data-peek]').forEach(function (el) { el.innerHTML = PEEK; });
+  /* the figure at the edge of the screen: a head and shoulders leaning in, with the same eyes */
+  var lurk = document.getElementById('lurk');
+  lurk.innerHTML = '<svg viewBox="0 0 240 420" aria-hidden="true">' +
+    '<path class="sil" d="M60 172 Q70 200 64 222 Q18 244 0 300 L0 420 L240 420 L240 262 Q200 226 152 216 Q138 196 142 172 Z"/>' +
+    '<ellipse class="sil" cx="98" cy="108" rx="62" ry="78" transform="rotate(-12 98 108)"/>' +
+    '<g transform="translate(54 94) scale(.27)"><g class="pair" filter="url(#eglow)"><path d="' + EYE_L + '"/><path d="' + EYE_R + '"/></g></g></svg>';
+
+  /* ================= SCARES: one switch, each scare at most once per visit ================= */
+  var mem = {};
+  function sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+  function sset(k, v) { mem[k] = v; try { sessionStorage.setItem(k, v); } catch (e) {} }
+  var saved = sget('tsec-scares'), scaresOn = saved ? saved === 'on' : !REDUCE;
+  // true (and marks it spent) only if scares are on and this scare has not fired yet this visit
+  function once(k) { if (!scaresOn || sget(k)) return false; sset(k, '1'); return true; }
+  var scaresBtn = document.getElementById('scares');
+  function paintScares() { scaresBtn.setAttribute('aria-pressed', String(scaresOn)); scaresBtn.querySelector('.lbl').textContent = scaresOn ? 'Scares on' : 'Scares off'; }
+  paintScares();
+  scaresBtn.addEventListener('click', function () { scaresOn = !scaresOn; sset('tsec-scares', scaresOn ? 'on' : 'off'); paintScares(); if (!scaresOn) hideLurk(); });
 
   /* ================= COUNTDOWN ================= */
   function phase(now) {
@@ -221,13 +239,17 @@
     });
     qaBox.appendChild(d);
   });
-  function scare() {
+  /* un-hiding #jump restarts its CSS animation on its own, so no forced reflow is needed.
+     The flicker goes on <html>: a filter there does not re-anchor fixed elements like the nav. */
+  var root = document.documentElement;
+  function flicker() { root.classList.remove('flicker'); requestAnimationFrame(function () { root.classList.add('flicker'); }); }
+  root.addEventListener('animationend', function (e) { if (e.target === root) root.classList.remove('flicker'); });
+  function jumpScare(ms, cls) {
     sting();
-    if (REDUCE) return;
-    jump.hidden = false; var pk = jump.querySelector('.peek'); pk.style.animation = 'none'; void pk.offsetWidth; pk.style.animation = '';
-    setTimeout(function () { jump.hidden = true; document.body.classList.remove('flicker'); void document.body.offsetWidth; document.body.classList.add('flicker'); }, 1050);
+    jump.classList.toggle('is-flash', !!cls); jump.hidden = false;
+    setTimeout(function () { jump.hidden = true; jump.classList.remove('is-flash'); flicker(); }, ms);
   }
-  document.body.addEventListener('animationend', function (e) { if (e.target === document.body) document.body.classList.remove('flicker'); });
+  function scare() { if (scaresOn) jumpScare(1050); }
   document.getElementById('ask').addEventListener('submit', function (e) {
     e.preventDefault(); var v = document.getElementById('askq').value.trim();
     window.location.href = 'mailto:tseccodecell26.27@gmail.com?subject=' + encodeURIComponent('TSEC Hacks question') + '&body=' + encodeURIComponent(v);
@@ -372,5 +394,45 @@
     soundBtn.querySelector('.lbl').textContent = soundOn ? 'Sound on' : 'Sound off';
     clearTimeout(evTimer);
     if (soundOn) evTimer = setTimeout(roomEvent, 2500);
+  });
+
+  /* ================= THE THREE SCARES ================= */
+  /* 1. Peripheral peek: once you scroll past the rooms, something leans in from the right edge.
+        It snaps away the moment the pointer moves, or after 1.2s. */
+  var lurkTimer = null, lurkX = null, lurkY = null;
+  function hideLurk() {
+    clearTimeout(lurkTimer); lurk.classList.remove('is-on'); lurkX = null;
+    window.removeEventListener('pointermove', lurkMove); window.removeEventListener('pointerdown', hideLurk);
+  }
+  // browsers send a synthetic pointermove after scrolling with the same coordinates; only real movement counts
+  function lurkMove(e) {
+    if (lurkX === null) { lurkX = e.clientX; lurkY = e.clientY; return; }
+    if (Math.abs(e.clientX - lurkX) + Math.abs(e.clientY - lurkY) > 6) hideLurk();
+  }
+  function showLurk() {
+    if (openPage || root.classList.contains('intro-on') || document.hidden || !once('tsec-scare-peek')) return;
+    lurk.classList.add('is-on');
+    window.addEventListener('pointermove', lurkMove, { passive: true }); window.addEventListener('pointerdown', hideLurk, { passive: true });
+    lurkTimer = setTimeout(hideLurk, 1200);
+  }
+  if (IO) {
+    // root = lower half of the viewport: #rooms leaves it upward when its bottom edge passes the middle of the screen
+    var rio = new IntersectionObserver(function (es) {
+      var e = es[0]; if (!e.isIntersecting && e.boundingClientRect.bottom < window.innerHeight / 2) { showLurk(); if (sget('tsec-scare-peek')) rio.disconnect(); }
+    }, { rootMargin: '-50% 0px 0px 0px' });
+    rio.observe(document.getElementById('rooms'));
+  }
+
+  /* 2. Sudden flash: the first time Room 02 (The Nun) is opened, a 0.35s flash, a sting and the lights stutter. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#room-nun"]');
+    if (a && once('tsec-scare-nun')) jumpScare(350, true);
+  });
+
+  /* 3. Tab-switch creep: leave the tab and it begs you to stay. */
+  var creeping = false;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (once('tsec-scare-tab')) { creeping = true; document.title = "DON'T LEAVE."; } }
+    else if (creeping) { creeping = false; document.title = 'TSEC Hacks'; }
   });
 })();
