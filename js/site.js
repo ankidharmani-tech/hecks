@@ -115,11 +115,17 @@
   var doors = document.getElementById('doors');
   ROOMS.forEach(function (rm, i) {
     var a = document.createElement('a'); a.className = 'door reveal'; a.href = '#room-' + rm.id; a.style.transitionDelay = (i * 80) + 'ms';
-    a.innerHTML = '<span class="door__no">Room ' + rm.no + '</span><span class="peek">' + PEEK + '</span><span class="door__name"><b>' + rm.name + '</b><span>' + rm.place.split(' · ')[1] + '</span><i>' + rm.line + '</i></span><span class="slit" aria-hidden="true"></span><span class="gap" aria-hidden="true"></span>';
+    a.innerHTML = '<span class="door__no">Room ' + rm.no + '</span><span class="peek">' + PEEK + '</span><span class="door__name"><b>' + rm.name + '</b><span>' + rm.place.split(' · ')[1] + '</span><i>' + rm.line + '</i></span><span class="shade" aria-hidden="true"></span><span class="slit" aria-hidden="true"></span><span class="gap" aria-hidden="true"></span>';
     doors.appendChild(a);
   });
   doors.addEventListener('transitionend', function (e) { if (e.target.classList.contains('door')) e.target.style.transitionDelay = '0ms'; });
   revealAll('.reveal');
+
+  /* headings glitch once as they arrive */
+  if (IO && !REDUCE) {
+    var gio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('glitch'); gio.unobserve(e.target); } }); }, { rootMargin: '0px 0px -25% 0px' });
+    document.querySelectorAll('.h-sec').forEach(function (h) { gio.observe(h); });
+  }
 
   /* ================= THE CASE: a hanging lamp on a real pendulum =================
      The top of the cord follows the pointer across the table; the lamp swings behind it and settles.
@@ -295,14 +301,51 @@
       g.style.transform = 'translate(' + (dx * m).toFixed(2) + 'px,' + (dy * m * .55).toFixed(2) + 'px)';
     });
   }
+  /* flashlight lenses: one per etched wall. Reads happen first, then only transform writes. */
+  var lenses = [].slice.call(document.querySelectorAll('.etch')).map(function (el) {
+    return { el: el, lens: el.querySelector('.etch__lens'), marks: el.querySelector('.etch__marks'), on: false };
+  }), LR = 180;
+  function sizeMarks() { lenses.forEach(function (l) { l.marks.style.width = l.el.clientWidth + 'px'; l.marks.style.height = l.el.clientHeight + 'px'; }); }
+  function moveLight() {
+    torch.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+    var rects = lenses.map(function (l) { return l.el.getBoundingClientRect(); });
+    lenses.forEach(function (l, i) {
+      var r = rects[i], x = mx - r.left, y = my - r.top, inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+      if (inside !== l.on) { l.on = inside; l.lens.classList.toggle('is-on', inside); }
+      if (!inside) return;
+      l.lens.style.transform = 'translate3d(' + (x - LR).toFixed(1) + 'px,' + (y - LR).toFixed(1) + 'px,0)';
+      l.marks.style.transform = 'translate3d(' + (LR - x).toFixed(1) + 'px,' + (LR - y).toFixed(1) + 'px,0)';
+    });
+  }
+  var lightOn = FINE && !REDUCE;
+  if (lightOn) { sizeMarks(); window.addEventListener('resize', sizeMarks); }
+
+  /* hero parallax: three depths eased toward the pointer, only while the hero is on screen */
+  var heroImg = document.querySelector('.scene img'), heroFog = document.querySelector('.scene .fog'), heroSvg = document.querySelector('.scene svg');
+  var px = 0, py = 0, ptx = 0, pty = 0, pRun = false, heroSeen = true;
+  function parallax() {
+    px += (ptx - px) * .08; py += (pty - py) * .08;
+    heroImg.style.transform = 'translate3d(' + (px * 4).toFixed(2) + 'px,' + (py * 4).toFixed(2) + 'px,0) scale(1.012)';
+    heroFog.style.transform = 'translate3d(' + (px * 10).toFixed(2) + 'px,' + (py * 10).toFixed(2) + 'px,0)';
+    heroSvg.style.transform = 'translate3d(' + (px * 14).toFixed(2) + 'px,' + (py * 14).toFixed(2) + 'px,0)';
+    if (heroSeen && (Math.abs(ptx - px) > .002 || Math.abs(pty - py) > .002)) requestAnimationFrame(parallax); else pRun = false;
+  }
+  if (lightOn && IO) new IntersectionObserver(function (es) { heroSeen = es[0].isIntersecting; }).observe(hero);
+
+  function frame() { pending = false; follow(); if (lightOn) moveLight(); }
   if (!REDUCE) {
     window.addEventListener('pointermove', function (e) {
       mx = e.clientX; my = e.clientY;
-      if (FINE) { torch.style.setProperty('--x', mx + 'px'); torch.style.setProperty('--y', my + 'px'); torch.classList.add('is-on'); }
-      if (!pending) { pending = true; requestAnimationFrame(follow); }
+      if (FINE) {
+        torch.classList.add('is-on');
+        // pointer to the left/top pushes the far scene right/down, like leaning to look around it
+        ptx = -(mx / window.innerWidth * 2 - 1); pty = -(my / window.innerHeight * 2 - 1);
+        if (heroSeen && !pRun && !root.classList.contains('intro-on')) { pRun = true; requestAnimationFrame(parallax); }
+      }
+      if (!pending) { pending = true; requestAnimationFrame(frame); }
     }, { passive: true });
-    document.addEventListener('pointerleave', function () { torch.classList.remove('is-on'); });
-    window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(follow); } }, { passive: true });
+    document.addEventListener('pointerleave', function () { torch.classList.remove('is-on'); lenses.forEach(function (l) { l.on = false; l.lens.classList.remove('is-on'); }); });
+    window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(frame); } }, { passive: true });
   }
 
   /* ================= ROUTES: room file and the watchers ================= */

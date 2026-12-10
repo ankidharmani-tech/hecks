@@ -57,6 +57,16 @@ section { position: relative; }
 .eyebrow { font-family: var(--mono); font-size: 12px; line-height: 16px; letter-spacing: .3em; text-transform: uppercase; color: var(--beam-2); }
 .chrome { background: linear-gradient(180deg, #ffffff 0%, #edf2f5 30%, #7f97b8 48%, #1a2540 51%, #c5ccd3 55%, #f7f9fa 76%, #b9cbce 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .h-sec { font-family: var(--serif); font-weight: 300; font-size: clamp(46px, 6.2vw, 86px); line-height: .95; letter-spacing: .06em; text-transform: uppercase; }
+/* one 0.18s chromatic split + jitter when a heading first enters view (class added by JS) */
+.h-sec.glitch { animation: glitch .18s steps(1, end) .55s 1; }
+.h-sec.glitch em { animation: glitch-em .18s steps(1, end) .55s 1; }
+@keyframes glitch {
+  0% { transform: translate3d(-3px, 0, 0); text-shadow: 3px 0 var(--stamp), -3px 0 var(--beam); }
+  25% { transform: translate3d(2px, 0, 0); text-shadow: -2px 0 var(--stamp), 2px 0 var(--beam); }
+  50% { transform: translate3d(-1px, 0, 0); text-shadow: 2px 0 var(--stamp), -1px 0 var(--beam); }
+  75% { transform: translate3d(1px, 0, 0); text-shadow: -1px 0 var(--stamp), 1px 0 var(--beam); }
+  100% { transform: none; text-shadow: none; } }
+@keyframes glitch-em { 0%, 50% { text-shadow: 3px 0 var(--stamp), -3px 0 var(--cold); } 25%, 75% { text-shadow: -2px 0 var(--stamp), 2px 0 var(--cold); } }
 .h-sec em { font-style: italic; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--beam); text-shadow: 0 0 30px rgba(200,216,220,.35); }
 .lede { font-family: var(--serif); font-style: italic; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.35; color: var(--cold); }
 .lede b { font-weight: 500; color: var(--beam); }
@@ -87,8 +97,10 @@ section { position: relative; }
 .trk { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 
 /* ---------- torch (cursor light) ---------- */
-.torch { position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0; transition: opacity .6s; mix-blend-mode: screen;
-  background: radial-gradient(circle 240px at var(--x, -999px) var(--y, -999px), rgba(200,216,220,.075), rgba(200,216,220,.02) 55%, transparent 72%); }
+/* a fixed-size disc moved with translate3d: the gradient is painted once, every move is compositor-only */
+.torch { position: fixed; left: 0; top: 0; width: 600px; height: 600px; margin: -300px 0 0 -300px; z-index: 45; pointer-events: none; opacity: 0; transition: opacity .6s; mix-blend-mode: screen;
+  transform: translate3d(-999px, -999px, 0); will-change: transform;
+  background: radial-gradient(circle closest-side, rgba(200,216,220,.15) 0, rgba(200,216,220,.11) 30%, rgba(200,216,220,.07) 41%, rgba(200,216,220,.025) 47%, rgba(200,216,220,.012) 70%, transparent 100%); }
 .torch.is-on { opacity: 1; }
 html.intro-on .torch { opacity: 0; }
 
@@ -122,6 +134,23 @@ html.intro-on .torch { opacity: 0; }
 .scene img { display: block; width: 100%; height: 100%; animation: lampflick 9s linear infinite; }
 .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .scene .lampglow { animation: glowflick 9s linear infinite; }
+/* mouse parallax layers (desktop only); the photo is scaled a hair so its 4px drift never shows an edge */
+.scene img { transform: scale(1.012); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .scene img, .scene svg, .fog { will-change: transform; } }
+
+/* viewfinder HUD */
+.hud { position: absolute; z-index: 3; pointer-events: none; top: calc(var(--navh) + 14px); bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  font-family: var(--mono); font-size: 11px; line-height: 1; letter-spacing: .24em; text-transform: uppercase; color: var(--cold); transition: opacity 1.2s ease .4s; }
+.hud__c { position: absolute; width: 18px; height: 18px; border: 0 solid color-mix(in srgb, var(--beam) 55%, transparent); }
+.hud__c--tl { left: 0; top: 0; border-width: 1px 0 0 1px; } .hud__c--tr { right: 0; top: 0; border-width: 1px 1px 0 0; }
+.hud__c--bl { left: 0; bottom: 0; border-width: 0 0 1px 1px; } .hud__c--br { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+.hud__rec, .hud__cam { position: absolute; top: 7px; display: inline-flex; align-items: center; gap: 8px; text-shadow: 0 1px 6px var(--ink); }
+.hud__rec { left: 26px; } .hud__cam { right: 26px; color: var(--mute); }
+.hud__rec i { width: 7px; height: 7px; border-radius: 50%; background: var(--stamp); box-shadow: 0 0 8px var(--stamp); animation: recblink 1.2s steps(1, end) infinite; }
+@keyframes recblink { 50% { opacity: 0; } }
+html.intro-on .hud { opacity: 0; }
+@media (max-aspect-ratio: 6/5) { .hud__c--bl, .hud__c--br { display: none; } }
+@media (max-width: 420px) { .hud { font-size: 10px; letter-spacing: .18em; } }
 /* footage is drained toward moonlight; the intro video uses the same filter so the handoff never cuts */
 .scene img, .intro video, .claim__bg video { filter: saturate(.45); }
 @keyframes lampflick { 0%, 88%, 100% { filter: saturate(.45); } 89% { filter: saturate(.45) brightness(.82); } 90% { filter: saturate(.45) brightness(1.06); } 91.5% { filter: saturate(.45) brightness(.86); } 93% { filter: saturate(.45); } }
@@ -255,6 +284,17 @@ html.intro-on .torch { opacity: 0; }
 .door:hover, .door:focus-visible { transform: rotateY(-14deg); border-color: var(--stamp); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 40px 70px rgba(0,0,0,.6), 20px 0 60px rgba(159,184,190,.16); }
 .door:hover .slit, .door:focus-visible .slit { opacity: .95; }
 .door:hover .gap, .door:focus-visible .gap { opacity: 1; }
+/* moonlight spilling through the crack: pre-painted gradients that only scale and fade */
+.door .slit::after, .door .gap::after { content: ""; position: absolute; pointer-events: none; opacity: 0; transition: opacity .6s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.door .slit::after { top: 0; bottom: 0; right: 0; width: 190px; transform-origin: 100% 50%; transform: scaleX(.25);
+  background: linear-gradient(270deg, rgba(200,216,220,.5), rgba(200,216,220,.18) 28%, rgba(200,216,220,.03) 65%, transparent); }
+.door .gap::after { left: -12px; right: -12px; bottom: 0; height: 170px; transform-origin: 50% 100%; transform: scaleY(.2);
+  background: radial-gradient(70% 100% at 50% 100%, rgba(200,216,220,.3), rgba(200,216,220,.08) 45%, transparent 80%); }
+.door:hover .slit::after, .door:focus-visible .slit::after, .door:hover .gap::after, .door:focus-visible .gap::after { opacity: 1; transform: none; }
+/* the shadow inside the arch slides as the door swings */
+.door .shade { position: absolute; inset: 14px 14px auto; height: 44%; border-radius: 110px 110px 4px 4px; pointer-events: none; opacity: .45;
+  background: radial-gradient(110% 90% at 18% 38%, rgba(0,0,0,.6), transparent 70%); transition: transform .8s cubic-bezier(.2,.8,.2,1), opacity .6s; }
+.door:hover .shade, .door:focus-visible .shade { opacity: 1; transform: translate3d(-12px, 6px, 0); }
 .door__no { position: relative; z-index: 1; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); text-align: center; padding-top: 18px; }
 .door .peek { position: relative; z-index: 1; align-self: center; width: 62%; max-width: 110px; opacity: .18; transition: opacity .5s, filter .5s; }
 .door:hover .peek, .door:focus-visible .peek { opacity: 1; }
@@ -276,6 +316,24 @@ html.intro-on .torch { opacity: 0; }
   .door__name i { display: none; }
   .door:hover { transform: none; }
 }
+
+@media (max-width: 760px) { .door .shade { display: none; } }
+
+/* ---------- flashlight reveal: etchings behind #case and #rooms ----------
+   The lens is a soft disc (static mask) moved by translate3d; the marks inside are counter-translated
+   by the same amount so they stay pinned to the wall. Nothing repaints while the cursor moves. */
+#case, #rooms { isolation: isolate; }
+.etch { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .etch { display: block; } }
+.etch__lens { position: absolute; left: 0; top: 0; width: 360px; height: 360px; overflow: hidden; opacity: 0; transition: opacity .5s ease; will-change: transform;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0, #000 40%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 0, #000 40%, transparent 100%); }
+.etch__lens.is-on { opacity: 1; }
+.etch__marks { position: absolute; left: 0; top: 0; will-change: transform; }
+.etch__marks span { position: absolute; white-space: nowrap; font-family: var(--mono); font-size: 12px; letter-spacing: .3em; color: color-mix(in srgb, var(--beam) 34%, transparent); }
+.etch__marks .whisper { font-family: var(--serif); font-style: italic; font-size: 22px; letter-spacing: .02em; color: color-mix(in srgb, var(--beam) 30%, transparent); }
+.etch__marks .blood { color: color-mix(in srgb, var(--stamp) 60%, transparent); letter-spacing: .4em; }
+.etch__marks .big { font-family: var(--serif); font-weight: 600; font-size: 64px; letter-spacing: .14em; color: color-mix(in srgb, var(--stamp) 34%, transparent); }
+.etch__marks .tally { font-size: 18px; letter-spacing: .12em; text-decoration: line-through; color: color-mix(in srgb, var(--beam) 26%, transparent); }
 
 /* ---------- timeline: interrogation log ---------- */
 .tl-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--s8); align-items: start; }
@@ -456,7 +514,7 @@ footer { padding-block: var(--s8) var(--s7); border-top: 1px solid var(--line); 
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .file, .door, .pass, .btn::after, .rig, .pool, .trk { transition: none !important; }
-  .file::after, .bars i, .tape__h .rec::before, .st--next::before, .scene img, .scene .lampglow, .fog::before, .fog::after, .rig, .rig *, .beam, .beam *, .pool { animation: none !important; }
+  .file::after, .bars i, .hud__rec i, .tape__h .rec::before, .st--next::before, .scene img, .scene .lampglow, .fog::before, .fog::after, .rig, .rig *, .beam, .beam *, .pool { animation: none !important; }
 }
 
 /* ---------- intro (plays once per session; ?intro forces it). Same geometry as the hero scene. ---------- */
