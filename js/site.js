@@ -239,7 +239,7 @@
   document.body.addEventListener('animationend', function (e) { if (e.target === document.body) document.body.classList.remove('flicker'); });
   document.getElementById('ask').addEventListener('submit', function (e) {
     e.preventDefault(); var v = document.getElementById('askq').value.trim();
-    window.location.href = 'mailto:tseccodecell26.27@gmail.com?subject=' + encodeURIComponent('TSEC Hacks question') + '&body=' + encodeURIComponent(v);
+    window.location.href = 'mailto:tseccodecell@gmail.com?subject=' + encodeURIComponent('TSEC Hacks question') + '&body=' + encodeURIComponent(v);
   });
 
   /* copy email */
