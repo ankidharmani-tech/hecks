@@ -29,7 +29,7 @@ The site changes by itself as the hackathon moves through its stages (registrati
 
 | Branch | What it is |
 |---|---|
-| `main` | The site: cinematic intro, opening scene with watching eyes, the swinging lamp over the case files, the teams section, interrogation log, questions, sponsors and registration with the hands-on-glass video. Includes the stage system described below. |
+| `main` | The site: cinematic intro, opening scene with watching eyes, an About us section with committee photos, the swinging lamp over the case files, the teams section, interrogation log, questions, sponsors and registration with the hands-on-glass video. Includes the stage system described below. |
 | `walking-character` | An older experiment: the man in the opening scene stands up as you scroll and a 3D figure walks down the page. It does not have the stage system. |
 
 ## Stack and files
@@ -43,7 +43,7 @@ Plain HTML, CSS and JavaScript. No build step and no framework, so it can be hos
 | `js/intro.js` | The intro video (plays once per browser session; add `?intro` to the URL to replay it) |
 | `js/site.js` | The stage system, countdown, case lamp, teams section, timeline, questions, sound, eyes, sponsor page |
 | `data/state.json` | **The live state of the event.** The only file the admin panel writes. |
-| `media/` | Intro video, opening scene, card scenes, hands-on-glass loop, bushes |
+| `media/` | Intro video, opening scene, card scenes, committee photos (`media/about/`), hands-on-glass loop, bushes |
 
 ## Run it locally
 

@@ -597,6 +597,17 @@
     clearTimeout(evTimer);
     if (soundOn) evTimer = setTimeout(roomEvent, 2500);
   });
+  /* ================= ABOUT: photos develop from cold blue into colour ================= */
+  (function () {
+    var main = document.querySelector('[data-develop]'), hangs = document.querySelectorAll('[data-develop-hover]');
+    function dev(el, delay) { setTimeout(function () { el.classList.add('is-dev'); }, delay || 0); }
+    if (!IO || REDUCE) { if (main) main.classList.add('is-dev'); hangs.forEach(function (h) { h.classList.add('is-dev'); }); return; }
+    if (main) { var mo = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { dev(main, 500); mo.disconnect(); } }, { threshold: .45 }); mo.observe(main); }
+    hangs.forEach(function (h, i) {
+      if (FINE) { h.addEventListener('pointerenter', function () { h.classList.add('is-dev'); }); h.addEventListener('focus', function () { h.classList.add('is-dev'); }); }
+      else { var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting && es[0].intersectionRatio > .6) { dev(h, 250); o.disconnect(); } }, { threshold: [.6] }); o.observe(h); }
+    });
+  })();
   /* ================= BOOT: show the built-in state at once, then the published one ================= */
   applyStage(); applied = true;
   loadState(); setInterval(loadState, CONFIG.pollSeconds * 1000);
